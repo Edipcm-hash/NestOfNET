@@ -87,10 +87,10 @@ namespace NestOfNET.Engine
 
         private static int DryRun(ScopeConfig scope, CliOptions options)
         {
-            string singBox = SystemAccess.FindExistingSingBox();
+            string singBox = File.Exists(Paths.CableExePath) ? Paths.CableExePath : SystemAccess.FindCableSource();
             if (string.IsNullOrEmpty(singBox))
             {
-                Console.Error.WriteLine("sing-box bulunamadı; dry-run için motor ikilisi gerekli.");
+                Console.Error.WriteLine("Cable Engine bulunamadı; dry-run için motor ikilisi gerekli.");
                 return 5;
             }
             string mode = scope.Mode;
@@ -145,7 +145,7 @@ namespace NestOfNET.Engine
             {
                 Console.WriteLine("Mod: " + mode.ToUpperInvariant());
                 Console.WriteLine("Config: " + configPath);
-                Console.WriteLine("sing-box check: " + (ok ? "geçti" : "BAŞARISIZ"));
+                Console.WriteLine("motor check: " + (ok ? "geçti" : "BAŞARISIZ"));
                 if (!ok) Console.WriteLine(output);
             }
             return ok ? 0 : 6;
@@ -156,7 +156,7 @@ namespace NestOfNET.Engine
             SystemAccess.EnsureDataDirectory();
             Progress.Stage("ikili", "Motor ikilileri hazırlanıyor");
             string detail;
-            if (!SystemAccess.EnsureBinaries(true, out detail))
+            if (!SystemAccess.EnsureCable(out detail))
             {
                 Console.Error.WriteLine("Motor ikilileri hazırlanamadı: " + detail);
                 return 5;
@@ -337,7 +337,7 @@ namespace NestOfNET.Engine
                 host["running"] = false;
                 return state;
             }
-            bool installed = SystemAccess.TaskExists(AppInfo.TaskHost) && File.Exists(Paths.SingBoxPath);
+            bool installed = SystemAccess.TaskExists(AppInfo.TaskHost) && File.Exists(Paths.CableExePath);
             var minimal = new JsonObject();
             minimal["app"] = AppInfo.Product;
             minimal["version"] = AppInfo.Version;
@@ -557,7 +557,7 @@ namespace NestOfNET.Engine
                 return 5;
             }
             List<EndpointProbe> probes = EndpointSelector.TestAll(account,
-                File.Exists(Paths.SingBoxPath) ? Paths.SingBoxPath : SystemAccess.FindExistingSingBox(), 10, false);
+                File.Exists(Paths.CableExePath) ? Paths.CableExePath : SystemAccess.FindCableSource(), 10, false);
             if (options.Json)
             {
                 var list = new List<object>();
@@ -621,3 +621,4 @@ namespace NestOfNET.Engine
         }
     }
 }
+

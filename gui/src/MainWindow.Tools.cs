@@ -1,0 +1,571 @@
+using System;
+using System.Collections.Generic;
+using System.Diagnostics;
+using System.IO;
+using System.IO.Compression;
+using System.Net.Http;
+using System.Text;
+using System.Threading.Tasks;
+using System.Windows;
+using System.Windows.Controls;
+using System.Windows.Documents;
+using System.Windows.Input;
+using System.Windows.Media;
+using System.Windows.Shapes;
+using System.Windows.Threading;
+using NestOfNET.Engine;
+using Path = System.IO.Path;
+
+namespace NestOfNET
+{
+    internal sealed partial class MainWindow
+    {
+        private async void RunDiagnosticsAsync()
+        {
+            if (_busy) return;
+            SetBusy(true, "Tanı çalışıyor");
+            try
+            {
+                JsonObject result = null;
+                if (_engine.HostOnline)
+                {
+                    JsonObject response = await Task.Run(delegate { return _engine.Command("diagnose", null); });
+                    if (response != null) result = response.GetObject("diagnostics");
+                }
+                if (result == null)
+                {
+                    CliResult cli = await Task.Run(delegate { return _engine.RunCli("--diagnose --json", 90000); });
+                    if (cli.ExitCode == 0) result = Json.TryParseObject(cli.StdOut);
+                }
+                ShowDiagnostics(result);
+                if (result != null) Toast("Tanı", result.GetInt("passed", 0) + "/" + result.GetInt("total", 0) + " kontrol geçti.");
+                else ToastError("Tanı çalıştırılamadı.");
+            }
+            finally
+            {
+                SetBusy(false, "");
+            }
+        }
+
+        private void ShowDiagnostics(JsonObject result)
+        {
+            _diagnosticsList.Children.Clear();
+            if (result == null)
+            {
+                AddDiagnosticRow(false, "Tanı", "yanıt yok", "");
+                return;
+            }
+            foreach (object item in result.GetArray("checks"))
+            {
+                JsonObject check = item as JsonObject;
+                if (check == null) continue;
+                AddDiagnosticRow(check.GetBool("ok", false), check.GetString("label", ""),
+                    check.GetString("detail", ""), check.GetInt("ms", -1) > 0 ? check.GetInt("ms", -1) + " ms" : "");
+            }
+        }
+
+        private void AddDiagnosticRow(bool ok, string label, string detail, string right)
+        {
+            var grid = new Grid { Margin = new Thickness(0, 3, 0, 3) };
+            grid.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(14) });
+            grid.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(160) });
+            grid.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(1, GridUnitType.Star) });
+            grid.ColumnDefinitions.Add(new ColumnDefinition { Width = GridLength.Auto });
+            var dot = new Ellipse
+            {
+                Width = 6,
+                Height = 6,
+                VerticalAlignment = VerticalAlignment.Center,
+                Fill = new SolidColorBrush(ok ? Color.FromRgb(77, 225, 193) : Color.FromRgb(255, 184, 107))
+            };
+            grid.Children.Add(dot);
+            var name = new TextBlock { Text = label, FontSize = 10.5, Foreground = new SolidColorBrush(Color.FromRgb(233, 239, 250)) };
+            Grid.SetColumn(name, 1);
+            grid.Children.Add(name);
+            var value = new TextBlock
+            {
+                Text = Fmt.Clip(detail, 80),
+                FontSize = 10,
+                Foreground = new SolidColorBrush(Color.FromRgb(145, 162, 191)),
+                TextTrimming = TextTrimming.CharacterEllipsis
+            };
+            Grid.SetColumn(value, 2);
+            grid.Children.Add(value);
+            if (!string.IsNullOrEmpty(right))
+            {
+                var ms = new TextBlock { Text = right, FontSize = 9.5, Foreground = new SolidColorBrush(Color.FromRgb(94, 112, 140)) };
+                Grid.SetColumn(ms, 3);
+                grid.Children.Add(ms);
+            }
+            _diagnosticsList.Children.Add(grid);
+        }
+
+        private async void TestEndpointsAsync()
+        {
+            if (!_engine.HostOnline)
+            {
+                ToastError("Uç testi için önce bağlan.");
+                return;
+            }
+            if (_busy) return;
+            SetBusy(true, "Uçlar sınanıyor");
+            try
+            {
+                JsonObject result = await Task.Run(delegate { return _engine.Command("test-endpoints", null); });
+                _endpointList.Children.Clear();
+                if (result != null && result.GetArray("endpoints").Count > 0)
+                {
+                    foreach (object item in result.GetArray("endpoints"))
+                    {
+                        JsonObject endpoint = item as JsonObject;
+                        if (endpoint == null) continue;
+                        _endpointList.Children.Add(MakeEndpointRow(endpoint.GetString("address", ""), endpoint.GetInt("port", 0),
+                            endpoint.GetBool("ok", false), endpoint.GetBool("ok", false) ? endpoint.GetInt("ms", 0) + " ms" : endpoint.GetString("detail", "—")));
+                    }
+                }
+                else
+                {
+                    ToastError("Uç testi sonuç vermedi.");
+                }
+            }
+            finally
+            {
+                SetBusy(false, "");
+            }
+        }
+
+        private void SyncSettingsUi()
+        {
+            if (_settings == null) return;
+            _suppress = true;
+            try
+            {
+                _langTr.IsChecked = L10n.Lang == "tr";
+                _langEn.IsChecked = L10n.Lang == "en";
+                _autoConnectToggle.IsChecked = _settings.AutoConnect;
+                _autoFallbackToggle.IsChecked = _settings.AutoFallback;
+                _trayToggle.IsChecked = _settings.TrayEnabled;
+                _notificationsToggle.IsChecked = _settings.Notifications;
+                _dataPathText.Text = GuiPaths.DataDir;
+                _aboutBuild.Text = "MIT · imzasız derleme";
+            }
+            finally
+            {
+                _suppress = false;
+            }
+        }
+
+        private async void SaveEngineToggle(bool autoConnect, bool autoFallback)
+        {
+            if (_suppress) return;
+            _settings.AutoConnect = autoConnect;
+            _settings.AutoFallback = autoFallback;
+            _settings.Save();
+            if (_engine == null || !_engine.HostOnline) return;
+            var extra = new JsonObject();
+            extra["autoConnect"] = autoConnect;
+            extra["autoFallback"] = autoFallback;
+            await Task.Run(delegate { return _engine.Command("set-settings", extra); });
+        }
+
+        private void SetLogTab(string name)
+        {
+            _logName = name;
+            _logSignature = "";
+            _logPathText.Text = GuiPaths.LogPath(name);
+            if (IsPage("logs")) LoadLogs();
+        }
+
+        private void LoadLogs()
+        {
+            string[] lines = null;
+            if (_engine != null && _engine.HostOnline)
+            {
+                JsonObject logs = _engine.Logs(_logName, 500);
+                if (logs != null)
+                {
+                    var values = new List<string>();
+                    foreach (object item in logs.GetArray("lines")) values.Add(Convert.ToString(item));
+                    lines = values.ToArray();
+                }
+            }
+            if (lines == null) lines = ReadLogTail(GuiPaths.LogPath(_logName), 500);
+            string search = _logSearch.Text;
+            if (search == "ara…") search = "";
+            var filtered = new List<string>();
+            foreach (string line in lines)
+            {
+                if (!string.IsNullOrEmpty(search) && line.IndexOf(search, StringComparison.OrdinalIgnoreCase) < 0) continue;
+                filtered.Add(line);
+            }
+            string signature = _logName + "|" + filtered.Count + "|" + (filtered.Count > 0 ? filtered[filtered.Count - 1] : "") + "|" + search;
+            if (signature == _logSignature) return;
+            _logSignature = signature;
+
+            var document = new FlowDocument();
+            document.PagePadding = new Thickness(0);
+            document.FontFamily = new FontFamily("Cascadia Mono, Consolas, Courier New");
+            document.FontSize = 11;
+            int start = Math.Max(0, filtered.Count - 800);
+            for (int i = start; i < filtered.Count; i++)
+            {
+                var paragraph = new Paragraph { Margin = new Thickness(0, 0, 0, 1) };
+                var run = new Run(filtered[i]);
+                run.Foreground = LineBrush(filtered[i]);
+                paragraph.Inlines.Add(run);
+                document.Blocks.Add(paragraph);
+            }
+            if (filtered.Count == 0)
+            {
+                var paragraph = new Paragraph();
+                var run = new Run("Bu günlük henüz boş. Tünel açıldığında satırlar burada akar.");
+                run.Foreground = new SolidColorBrush(Color.FromRgb(94, 112, 140));
+                paragraph.Inlines.Add(run);
+                document.Blocks.Add(paragraph);
+            }
+            _logText.Document = document;
+            _logsLoaded = true;
+            _logPathText.Text = GuiPaths.LogPath(_logName);
+            if (_logAutoScroll.IsChecked == true) ScrollLogsToEnd();
+        }
+
+        private static string[] ReadLogTail(string path, int count)
+        {
+            try
+            {
+                if (!File.Exists(path)) return new string[0];
+                using (var stream = new FileStream(path, FileMode.Open, FileAccess.Read, FileShare.ReadWrite))
+                {
+                    long start = Math.Max(0, stream.Length - 512 * 1024);
+                    stream.Seek(start, SeekOrigin.Begin);
+                    using (var reader = new StreamReader(stream, Encoding.UTF8))
+                    {
+                        string[] all = reader.ReadToEnd().Replace("\r\n", "\n").Split('\n');
+                        var result = new List<string>();
+                        for (int i = Math.Max(0, all.Length - count); i < all.Length; i++)
+                            if (!string.IsNullOrEmpty(all[i])) result.Add(all[i]);
+                        return result.ToArray();
+                    }
+                }
+            }
+            catch { return new string[0]; }
+        }
+
+        private static Brush LineBrush(string line)
+        {
+            if (line.IndexOf("[FAIL]", StringComparison.Ordinal) >= 0 || line.IndexOf("error", StringComparison.OrdinalIgnoreCase) >= 0)
+                return new SolidColorBrush(Color.FromRgb(255, 107, 129));
+            if (line.IndexOf("[WARN]", StringComparison.Ordinal) >= 0)
+                return new SolidColorBrush(Color.FromRgb(255, 184, 107));
+            if (line.IndexOf("[ OK ]", StringComparison.Ordinal) >= 0)
+                return new SolidColorBrush(Color.FromRgb(77, 225, 193));
+            if (line.IndexOf("====>", StringComparison.Ordinal) >= 0)
+                return new SolidColorBrush(Color.FromRgb(124, 140, 255));
+            return new SolidColorBrush(Color.FromRgb(145, 162, 191));
+        }
+
+        private void CopyLogs()
+        {
+            try
+            {
+                string text = new TextRange(_logText.Document.ContentStart, _logText.Document.ContentEnd).Text;
+                if (!string.IsNullOrEmpty(text)) Clipboard.SetText(text);
+                Toast("Kopyalandı", "Günlük panoya alındı.");
+            }
+            catch { }
+        }
+
+        private void ScrollLogsToEnd()
+        {
+            try { _logText.ScrollToEnd(); } catch { }
+        }
+
+        private void PollEvents()
+        {
+            if (_engine == null || !_engine.HostOnline) return;
+            JsonObject result = _engine.Events(_lastEventSeq);
+            if (result == null) return;
+            foreach (object item in result.GetArray("events"))
+            {
+                JsonObject json = item as JsonObject;
+                if (json == null) continue;
+                var record = new EventItem
+                {
+                    Seq = json.GetInt("seq", 0),
+                    Time = json.GetString("time", ""),
+                    Kind = json.GetString("kind", ""),
+                    Text = json.GetString("text", "")
+                };
+                if (record.Seq > _lastEventSeq) _lastEventSeq = record.Seq;
+                _events.Add(record);
+            }
+            if (_events.Count > 120) _events.RemoveRange(0, _events.Count - 120);
+            RefreshEventList();
+        }
+
+        private void RefreshEventList()
+        {
+            _eventList.Children.Clear();
+            if (_events.Count == 0)
+            {
+                var empty = new TextBlock
+                {
+                    Text = "Henüz olay yok. Bağlandığında burada canlı bir zaman çizgisi oluşur.",
+                    FontSize = 10,
+                    TextWrapping = TextWrapping.Wrap,
+                    Foreground = new SolidColorBrush(Color.FromRgb(94, 112, 140)),
+                    Margin = new Thickness(0, 4, 0, 0)
+                };
+                _eventList.Children.Add(empty);
+                return;
+            }
+            int start = Math.Max(0, _events.Count - 4);
+            for (int i = _events.Count - 1; i >= start; i--)
+            {
+                EventItem record = _events[i];
+                var grid = new Grid { Margin = new Thickness(0, 0, 0, 7) };
+                grid.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(14) });
+                grid.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(1, GridUnitType.Star) });
+                grid.ColumnDefinitions.Add(new ColumnDefinition { Width = GridLength.Auto });
+                var dot = new Ellipse
+                {
+                    Width = 5,
+                    Height = 5,
+                    VerticalAlignment = VerticalAlignment.Center,
+                    Fill = new SolidColorBrush(EventColor(record.Kind))
+                };
+                grid.Children.Add(dot);
+                var text = new TextBlock
+                {
+                    Text = record.Text,
+                    FontSize = 10,
+                    Foreground = new SolidColorBrush(Color.FromRgb(170, 184, 208)),
+                    TextTrimming = TextTrimming.CharacterEllipsis,
+                    Margin = new Thickness(5, 0, 8, 0)
+                };
+                Grid.SetColumn(text, 1);
+                grid.Children.Add(text);
+                var time = new TextBlock
+                {
+                    Text = record.Time,
+                    FontFamily = new FontFamily("Cascadia Mono, Consolas"),
+                    FontSize = 8.5,
+                    Foreground = new SolidColorBrush(Color.FromRgb(94, 112, 140))
+                };
+                Grid.SetColumn(time, 2);
+                grid.Children.Add(time);
+                _eventList.Children.Add(grid);
+            }
+        }
+
+        private static Color EventColor(string kind)
+        {
+            switch (kind)
+            {
+                case "connect": return Color.FromRgb(77, 225, 193);
+                case "disconnect": return Color.FromRgb(145, 162, 191);
+                case "heal": return Color.FromRgb(124, 140, 255);
+                case "error": return Color.FromRgb(255, 107, 129);
+                case "mode": return Color.FromRgb(197, 107, 255);
+                default: return Color.FromRgb(94, 112, 140);
+            }
+        }
+
+        private void InstallShortcut()
+        {
+            string error;
+            bool ok = Shortcut.CreateStartMenu(Process.GetCurrentProcess().MainModule.FileName, out error);
+            if (ok) Toast("Kısayol", "Başlat menüsüne NestOfNET eklendi.");
+            else ToastError("Kısayol oluşturulamadı: " + error);
+        }
+
+        private void OpenDataFolder()
+        {
+            try
+            {
+                Directory.CreateDirectory(GuiPaths.DataDir);
+                Process.Start("explorer.exe", "\"" + GuiPaths.DataDir + "\"");
+            }
+            catch (Exception ex) { ToastError(ex.Message); }
+        }
+
+        private async void ResetStats()
+        {
+            if (_engine.HostOnline)
+            {
+                await Task.Run(delegate { return _engine.Command("clear-stats", null); });
+                Toast("Sayaçlar", "Trafik sayaçları sıfırlandı.");
+                PollAsync();
+            }
+            else ToastError("Sayaçları sıfırlamak için motor açık olmalı.");
+        }
+
+        private async void CreateBundle()
+        {
+            try
+            {
+                string temp = Path.Combine(Path.GetTempPath(), "nest-bundle-" + DateTime.Now.ToString("yyyyMMdd-HHmmss"));
+                Directory.CreateDirectory(temp);
+                foreach (string name in new string[] { "host", "tunnel", "frag", "guard" })
+                {
+                    string path = GuiPaths.LogPath(name);
+                    if (File.Exists(path)) File.Copy(path, Path.Combine(temp, Path.GetFileName(path)), true);
+                }
+                if (File.Exists(GuiPaths.StatePath)) File.Copy(GuiPaths.StatePath, Path.Combine(temp, "state.json"), true);
+                CliResult diag = await Task.Run(delegate { return _engine.RunCli("--diagnose --json", 90000); });
+                if (!string.IsNullOrEmpty(diag.StdOut)) File.WriteAllText(Path.Combine(temp, "diagnostics.json"), diag.StdOut, new UTF8Encoding(false));
+                File.WriteAllText(Path.Combine(temp, "version.txt"),
+                    "NestOfNET " + GuiPaths.Version + "\r\n" + Environment.OSVersion + "\r\n" + DateTime.Now, new UTF8Encoding(false));
+                string zip = Path.Combine(Path.GetTempPath(), "NestOfNET-tani-" + DateTime.Now.ToString("yyyyMMdd-HHmmss") + ".zip");
+                if (File.Exists(zip)) File.Delete(zip);
+                ZipFile.CreateFromDirectory(temp, zip);
+                try { Directory.Delete(temp, true); } catch { }
+                Process.Start("explorer.exe", "/select,\"" + zip + "\"");
+                Toast("Tanı paketi", "Zip oluşturuldu: " + Path.GetFileName(zip));
+            }
+            catch (Exception ex) { ToastError(ex.Message); }
+        }
+
+        private async void CheckUpdate()
+        {
+            _updateText.Text = "Denetleniyor…";
+            try
+            {
+                using (var client = new HttpClient())
+                {
+                    client.Timeout = TimeSpan.FromSeconds(10);
+                    client.DefaultRequestHeaders.UserAgent.ParseAdd("NestOfNET/1.0");
+                    string body = await client.GetStringAsync("https://api.github.com/repos/Edipcm-hash/warpcord/releases/latest");
+                    JsonObject json = Json.TryParseObject(body);
+                    string tag = json == null ? "" : json.GetString("tag_name", "");
+                    _updateText.Text = string.IsNullOrEmpty(tag)
+                        ? "Güncelleme kanalı bulunamadı. Kurulu: v" + GuiPaths.Version
+                        : "Son sürüm: " + tag + " · kurulu: v" + GuiPaths.Version;
+                }
+            }
+            catch
+            {
+                _updateText.Text = "Güncelleme denetlenemedi (çevrimdışı). Kurulu: v" + GuiPaths.Version;
+            }
+        }
+
+        // ------------------------------------------------------------- palette
+        private void OpenPalette(string initial)
+        {
+            if (_paletteOverlay.Visibility == Visibility.Visible) { ClosePalette(); return; }
+            BuildPalette();
+            _paletteInput.Text = initial ?? "";
+            _paletteOverlay.Visibility = Visibility.Visible;
+            _paletteInput.Focus();
+            _paletteInput.SelectAll();
+            FilterPalette();
+        }
+
+        private void BuildPalette()
+        {
+            _paletteItems = new List<PaletteItem>();
+            AddPalette("Genel Bakış", "sayfa", delegate { ShowPage("dashboard"); });
+            AddPalette("Kapsam", "sayfa", delegate { ShowPage("scope"); });
+            AddPalette("Ağ", "sayfa", delegate { ShowPage("network"); });
+            AddPalette("Günlük", "sayfa", delegate { ShowPage("logs"); });
+            AddPalette("Ayarlar", "sayfa", delegate { ShowPage("settings"); });
+            if (_snap != null && _snap.Running)
+            {
+                AddPalette("Bağlantıyı kes", "işlem", delegate { PrimaryActionAsync(); });
+                AddPalette("Yeniden bağlan", "işlem", delegate { ReconnectAsync(); });
+            }
+            else
+            {
+                AddPalette("Bağlan", "işlem", delegate { PrimaryActionAsync(); });
+            }
+            AddPalette("Onar", "işlem", delegate { RepairAsync(); });
+            AddPalette("Tanı çalıştır", "işlem", delegate { RunDiagnosticsAsync(); });
+            AddPalette("Tarayıcıyı yeniden tespit et", "kapsam", delegate { DetectBrowserAsync(); });
+            AddPalette("Uygulama ekle", "kapsam", delegate { AddApp(); });
+            AddPalette("Motor günlüğünü aç", "günlük", delegate { SetLogTab("engine"); ShowPage("logs"); });
+            AddPalette("Veri klasörünü aç", "sistem", delegate { OpenDataFolder(); });
+            AddPalette("Tanı paketi oluştur", "sistem", delegate { CreateBundle(); });
+        }
+
+        private void AddPalette(string title, string hint, Action action)
+        {
+            _paletteItems.Add(new PaletteItem { Title = L10n.T(title), Hint = hint, Run = action });
+        }
+
+        private void FilterPalette()
+        {
+            string query = _paletteInput.Text == null ? "" : _paletteInput.Text.Trim();
+            var filtered = new List<PaletteItem>();
+            foreach (PaletteItem item in _paletteItems)
+            {
+                if (query.Length == 0 || item.Title.IndexOf(query, StringComparison.OrdinalIgnoreCase) >= 0 ||
+                    item.Hint.IndexOf(query, StringComparison.OrdinalIgnoreCase) >= 0)
+                    filtered.Add(item);
+            }
+            _paletteList.ItemsSource = null;
+            _paletteList.ItemsSource = filtered;
+            if (filtered.Count > 0) _paletteList.SelectedIndex = 0;
+        }
+
+        private void PaletteInput_PreviewKeyDown(object sender, KeyEventArgs e)
+        {
+            if (e.Key == Key.Escape) { ClosePalette(); e.Handled = true; return; }
+            if (e.Key == Key.Enter) { RunSelectedPalette(); e.Handled = true; return; }
+            if (e.Key == Key.Down && _paletteList.Items.Count > 0)
+            {
+                _paletteList.SelectedIndex = Math.Min(_paletteList.Items.Count - 1, _paletteList.SelectedIndex + 1);
+                _paletteList.ScrollIntoView(_paletteList.SelectedItem);
+                e.Handled = true;
+            }
+            if (e.Key == Key.Up && _paletteList.Items.Count > 0)
+            {
+                _paletteList.SelectedIndex = Math.Max(0, _paletteList.SelectedIndex - 1);
+                _paletteList.ScrollIntoView(_paletteList.SelectedItem);
+                e.Handled = true;
+            }
+        }
+
+        private void RunSelectedPalette()
+        {
+            var item = _paletteList.SelectedItem as PaletteItem;
+            ClosePalette();
+            if (item != null && item.Run != null) item.Run();
+        }
+
+        private void ClosePalette()
+        {
+            _paletteOverlay.Visibility = Visibility.Collapsed;
+        }
+
+        // --------------------------------------------------------------- toast
+        private void Toast(string title, string message)
+        {
+            ShowToast(title + " · " + message, false);
+        }
+
+        private void ToastError(string message)
+        {
+            ShowToast(message, true);
+        }
+
+        private void ShowToast(string message, bool error)
+        {
+            _toastText.Text = message;
+            _toastIcon.Text = error ? "\uE783" : "\uE73E";
+            _toastIcon.Foreground = new SolidColorBrush(error ? Color.FromRgb(255, 107, 129) : Color.FromRgb(77, 225, 193));
+            _toast.Visibility = Visibility.Visible;
+            var timer = new DispatcherTimer { Interval = TimeSpan.FromSeconds(3.4) };
+            timer.Tick += delegate
+            {
+                timer.Stop();
+                _toast.Visibility = Visibility.Collapsed;
+            };
+            timer.Start();
+        }
+
+        private static string Quote(string value)
+        {
+            return "\"" + (value ?? "").Replace("\"", "\\\"") + "\"";
+        }
+    }
+}

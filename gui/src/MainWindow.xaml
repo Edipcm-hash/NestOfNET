@@ -1,0 +1,817 @@
+<Grid xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+      xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+      x:Name="Root" Background="#FF060911" SnapsToDevicePixels="True">
+
+    <!-- ===================================================== background -->
+    <Grid IsHitTestVisible="False" ClipToBounds="True">
+        <Grid.Background>
+            <LinearGradientBrush StartPoint="0,0" EndPoint="1,1">
+                <GradientStop Color="#FF070C16" Offset="0" />
+                <GradientStop Color="#FF060A12" Offset="0.55" />
+                <GradientStop Color="#FF080B14" Offset="1" />
+            </LinearGradientBrush>
+        </Grid.Background>
+        <Ellipse Width="760" Height="760" HorizontalAlignment="Right" VerticalAlignment="Top" Margin="0,-400,-260,0">
+            <Ellipse.Fill>
+                <RadialGradientBrush>
+                    <GradientStop Color="#264DE1C1" Offset="0" />
+                    <GradientStop Color="#0D4DE1C1" Offset="0.5" />
+                    <GradientStop Color="#004DE1C1" Offset="1" />
+                </RadialGradientBrush>
+            </Ellipse.Fill>
+        </Ellipse>
+        <Ellipse Width="620" Height="620" HorizontalAlignment="Left" VerticalAlignment="Bottom" Margin="-280,0,0,-300">
+            <Ellipse.Fill>
+                <RadialGradientBrush>
+                    <GradientStop Color="#227C8CFF" Offset="0" />
+                    <GradientStop Color="#0A7C8CFF" Offset="0.55" />
+                    <GradientStop Color="#007C8CFF" Offset="1" />
+                </RadialGradientBrush>
+            </Ellipse.Fill>
+        </Ellipse>
+        <Ellipse Width="500" Height="500" HorizontalAlignment="Center" VerticalAlignment="Top" Margin="0,-260,0,0">
+            <Ellipse.Fill>
+                <RadialGradientBrush>
+                    <GradientStop Color="#18C56BFF" Offset="0" />
+                    <GradientStop Color="#00C56BFF" Offset="1" />
+                </RadialGradientBrush>
+            </Ellipse.Fill>
+        </Ellipse>
+    </Grid>
+
+    <Grid>
+        <Grid.RowDefinitions>
+            <RowDefinition Height="46" />
+            <RowDefinition Height="*" />
+            <RowDefinition Height="30" />
+        </Grid.RowDefinitions>
+
+        <!-- ================================================== title bar -->
+        <Grid x:Name="TitleBar" Grid.Row="0" Background="#01000000">
+            <Grid.ColumnDefinitions>
+                <ColumnDefinition Width="Auto" />
+                <ColumnDefinition Width="Auto" />
+                <ColumnDefinition Width="Auto" />
+                <ColumnDefinition Width="*" />
+                <ColumnDefinition Width="Auto" />
+                <ColumnDefinition Width="Auto" />
+            </Grid.ColumnDefinitions>
+
+            <Image x:Name="BrandLogo" Grid.Column="0" Width="24" Height="24" Margin="16,0,10,0" VerticalAlignment="Center" />
+            <StackPanel Grid.Column="1" Orientation="Horizontal" VerticalAlignment="Center">
+                <TextBlock Text="Nest" FontFamily="{StaticResource DisplayFont}" FontSize="15" FontWeight="Bold" Foreground="{StaticResource TextBrush}" />
+                <TextBlock Text="OfNET" FontFamily="{StaticResource DisplayFont}" FontSize="15" FontWeight="Bold" Foreground="{StaticResource MintBrush}" />
+            </StackPanel>
+            <Border Grid.Column="2" Style="{StaticResource Chip}" Margin="10,0,0,0" Padding="8,2">
+                <TextBlock x:Name="TitleVersion" Text="v1.0.0" FontFamily="{StaticResource MonoFont}" FontSize="9.5" Foreground="{StaticResource TextFaintBrush}" />
+            </Border>
+
+            <StackPanel Grid.Column="4" Orientation="Horizontal" VerticalAlignment="Center" Margin="0,0,8,0">
+                <Button x:Name="PaletteButton" Style="{StaticResource GhostButton}" Height="26" Padding="10,0" ToolTip="Komut paleti (Ctrl+K)">
+                    <StackPanel Orientation="Horizontal">
+                        <TextBlock Text="&#xE721;" FontFamily="{StaticResource IconFont}" FontSize="11" Margin="0,0,6,0" VerticalAlignment="Center" />
+                        <TextBlock Text="Komutlar" FontSize="11" VerticalAlignment="Center" />
+                        <TextBlock Text="Ctrl K" FontFamily="{StaticResource MonoFont}" FontSize="9" Foreground="{StaticResource TextFaintBrush}" Margin="8,0,0,0" VerticalAlignment="Center" />
+                    </StackPanel>
+                </Button>
+            </StackPanel>
+
+            <StackPanel Grid.Column="5" Orientation="Horizontal" Margin="0,0,4,0">
+                <Button x:Name="TopSettingsButton" Style="{StaticResource IconButton}" ToolTip="Ayarlar (Ctrl+,)">
+                    <TextBlock Text="&#xE713;" FontFamily="{StaticResource IconFont}" FontSize="12" />
+                </Button>
+                <Button x:Name="MinButton" Style="{StaticResource IconButton}" ToolTip="Küçült">
+                    <TextBlock Text="&#xE921;" FontFamily="{StaticResource IconFont}" FontSize="10" />
+                </Button>
+                <Button x:Name="MaxButton" Style="{StaticResource IconButton}" ToolTip="Büyüt">
+                    <TextBlock Text="&#xE922;" FontFamily="{StaticResource IconFont}" FontSize="9" />
+                </Button>
+                <Button x:Name="CloseButton" Style="{StaticResource CloseButton}" ToolTip="Kapat">
+                    <TextBlock Text="&#xE8BB;" FontFamily="{StaticResource IconFont}" FontSize="10" />
+                </Button>
+            </StackPanel>
+        </Grid>
+
+        <!-- ===================================================== sidebar -->
+        <Grid Grid.Row="1">
+            <Grid.ColumnDefinitions>
+                <ColumnDefinition Width="228" />
+                <ColumnDefinition Width="*" />
+            </Grid.ColumnDefinitions>
+
+            <Border Grid.Column="0" Background="#4D060B14" BorderBrush="#331D2B45" BorderThickness="0,0,1,0">
+                <Grid>
+                    <Grid.RowDefinitions>
+                        <RowDefinition Height="Auto" />
+                        <RowDefinition Height="*" />
+                        <RowDefinition Height="Auto" />
+                    </Grid.RowDefinitions>
+
+                    <StackPanel Grid.Row="0" Margin="14,18,14,0">
+                        <TextBlock Text="ÇALIŞMA ALANI" Style="{StaticResource Caption}" Margin="12,0,0,9" />
+                        <RadioButton x:Name="NavDashboard" Style="{StaticResource NavItem}" GroupName="Nav" IsChecked="True"
+                                     Content="Genel Bakış" Tag="&#xE80F;" />
+                        <RadioButton x:Name="NavScope" Style="{StaticResource NavItem}" GroupName="Nav"
+                                     Content="Kapsam" Tag="&#xE71D;" />
+                        <RadioButton x:Name="NavNetwork" Style="{StaticResource NavItem}" GroupName="Nav"
+                                     Content="Ağ" Tag="&#xE968;" />
+                        <RadioButton x:Name="NavLogs" Style="{StaticResource NavItem}" GroupName="Nav"
+                                     Content="Günlük" Tag="&#xE7C3;" />
+                        <TextBlock Text="SİSTEM" Style="{StaticResource Caption}" Margin="12,18,0,9" />
+                        <RadioButton x:Name="NavSettings" Style="{StaticResource NavItem}" GroupName="Nav"
+                                     Content="Ayarlar" Tag="&#xE713;" />
+                        <RadioButton x:Name="NavAbout" Style="{StaticResource NavItem}" GroupName="Nav"
+                                     Content="Hakkında" Tag="&#xE946;" />
+                    </StackPanel>
+
+                    <StackPanel Grid.Row="1" VerticalAlignment="Bottom" Margin="14,0,14,14">
+                        <Border Style="{StaticResource FlatCard}" Padding="14,12" Margin="0,0,0,12">
+                            <StackPanel>
+                                <StackPanel Orientation="Horizontal">
+                                    <Ellipse x:Name="SideDot" Width="7" Height="7" Fill="{StaticResource TextFaintBrush}" VerticalAlignment="Center" />
+                                    <TextBlock x:Name="SideState" Text="KAPALI" Style="{StaticResource Caption}" Margin="8,0,0,0" Foreground="{StaticResource TextDimBrush}" VerticalAlignment="Center" />
+                                </StackPanel>
+                                <TextBlock x:Name="SideMode" Text="Mod · —" FontSize="11.5" Foreground="{StaticResource TextBrush}" Margin="0,7,0,2" />
+                                <TextBlock x:Name="SideHost" Text="Motor kapalı" FontSize="10.5" Foreground="{StaticResource TextFaintBrush}" />
+                            </StackPanel>
+                        </Border>
+                        <TextBlock x:Name="SideEngine" Text="gömülü motor" FontSize="9.5" Foreground="{StaticResource TextFaintBrush}"
+                                   TextTrimming="CharacterEllipsis" ToolTip="Motor kaynağı" />
+                        <TextBlock Text="NestCore · C# 4.8" FontSize="9.5" Foreground="{StaticResource TextFaintBrush}" Margin="0,3,0,0" />
+                    </StackPanel>
+                </Grid>
+            </Border>
+
+            <!-- ================================================== content -->
+            <Grid Grid.Column="1" x:Name="Pages" ClipToBounds="True">
+
+                <!-- ============================================== dashboard -->
+                <ScrollViewer x:Name="PageDashboard" VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled">
+                    <StackPanel Margin="26,16,26,14">
+                        <Grid Margin="0,0,0,14">
+                            <StackPanel>
+                                <TextBlock Text="Genel Bakış" Style="{StaticResource H1}" />
+                                <TextBlock x:Name="PageSubtitle" Text="Tek yuva, tüm bağlantılar." Style="{StaticResource Body}" Margin="0,3,0,0" />
+                            </StackPanel>
+                            <StackPanel Orientation="Horizontal" HorizontalAlignment="Right" VerticalAlignment="Center">
+                                <Border Style="{StaticResource Chip}" Margin="0,0,8,0">
+                                    <StackPanel Orientation="Horizontal">
+                                        <Ellipse x:Name="HeaderDot" Width="6" Height="6" Fill="{StaticResource TextFaintBrush}" VerticalAlignment="Center" />
+                                        <TextBlock x:Name="HeaderStatus" Text="Kurulu değil" FontSize="10.5" Foreground="{StaticResource TextDimBrush}" Margin="7,0,0,0" />
+                                    </StackPanel>
+                                </Border>
+                                <TextBlock x:Name="ClockText" Text="--:--" FontFamily="{StaticResource MonoFont}" FontSize="11" Foreground="{StaticResource TextFaintBrush}" VerticalAlignment="Center" />
+                            </StackPanel>
+                        </Grid>
+
+                        <Border Style="{StaticResource Card}" Height="226" Padding="22">
+                            <Grid>
+                                <Grid.ColumnDefinitions>
+                                    <ColumnDefinition Width="1.08*" />
+                                    <ColumnDefinition Width="0.92*" />
+                                </Grid.ColumnDefinitions>
+
+                                <Grid Grid.Column="0">
+                                    <Grid.ColumnDefinitions>
+                                        <ColumnDefinition Width="Auto" />
+                                        <ColumnDefinition Width="*" />
+                                    </Grid.ColumnDefinitions>
+                                    <Grid x:Name="OrbHost" Width="112" Height="112" Margin="0,0,18,0" VerticalAlignment="Top" />
+                                    <StackPanel Grid.Column="1" VerticalAlignment="Top">
+                                        <TextBlock Text="BAĞLANTI DURUMU" Style="{StaticResource Caption}" />
+                                        <TextBlock x:Name="HeroState" Text="KURULU DEĞİL" FontFamily="{StaticResource DisplayFont}" FontSize="25" FontWeight="SemiBold"
+                                                   Foreground="{StaticResource TextBrush}" Margin="0,5,0,0" />
+                                        <TextBlock x:Name="HeroDetail" Text="NestOfNET bu makinede henüz kurulmadı." Style="{StaticResource Body}" Margin="0,4,40,0" TextWrapping="Wrap" MaxHeight="36" />
+                                        <TextBlock x:Name="HeroMeta" Text="Discord · tarayıcı · özel uygulamalar" FontSize="10.5" Foreground="{StaticResource TextFaintBrush}" Margin="0,7,0,0" />
+                                    </StackPanel>
+                                </Grid>
+
+                                <StackPanel Grid.Column="0" VerticalAlignment="Bottom" Orientation="Horizontal" Margin="0,0,0,0">
+                                    <Button x:Name="PrimaryAction" Style="{StaticResource PrimaryButton}" Content="Kur ve Bağlan" Width="166" />
+                                    <Button x:Name="RepairAction" Style="{StaticResource GhostButton}" Content="Onar" Margin="8,0,0,0" Height="46" Width="70" />
+                                    <Button x:Name="ReconnectAction" Style="{StaticResource GhostButton}" Content="Yeniden" Margin="8,0,0,0" Height="46" Width="84" />
+                                    <Button x:Name="CancelAction" Style="{StaticResource GhostButton}" Content="İptal" Margin="8,0,0,0" Height="46" Width="60" Visibility="Collapsed" />
+                                </StackPanel>
+
+                                <Grid Grid.Column="1">
+                                    <Grid.RowDefinitions>
+                                        <RowDefinition Height="*" />
+                                        <RowDefinition Height="*" />
+                                    </Grid.RowDefinitions>
+                                    <Grid.ColumnDefinitions>
+                                        <ColumnDefinition Width="*" />
+                                        <ColumnDefinition Width="*" />
+                                    </Grid.ColumnDefinitions>
+                                    <Border Grid.Row="0" Grid.Column="0" Style="{StaticResource MetricCard}" Margin="0,0,6,6">
+                                        <StackPanel>
+                                            <TextBlock Text="GECİKME" Style="{StaticResource Caption}" />
+                                            <TextBlock x:Name="LatencyValue" Text="—" Style="{StaticResource Metric}" Margin="0,2,0,0" />
+                                            <TextBlock x:Name="LatencySub" Text="ölçülmedi" FontSize="9.5" Foreground="{StaticResource TextFaintBrush}" />
+                                        </StackPanel>
+                                    </Border>
+                                    <Border Grid.Row="0" Grid.Column="1" Style="{StaticResource MetricCard}" Margin="6,0,0,6">
+                                        <StackPanel>
+                                            <TextBlock Text="İNDİRME" Style="{StaticResource Caption}" />
+                                            <TextBlock x:Name="DownValue" Text="0 B/s" Style="{StaticResource Metric}" Margin="0,2,0,0" />
+                                            <TextBlock x:Name="DownSub" Text="oturum 0 B" FontSize="9.5" Foreground="{StaticResource TextFaintBrush}" />
+                                        </StackPanel>
+                                    </Border>
+                                    <Border Grid.Row="1" Grid.Column="0" Style="{StaticResource MetricCard}" Margin="0,6,6,0">
+                                        <StackPanel>
+                                            <TextBlock Text="YÜKLEME" Style="{StaticResource Caption}" />
+                                            <TextBlock x:Name="UpValue" Text="0 B/s" Style="{StaticResource Metric}" Margin="0,2,0,0" />
+                                            <TextBlock x:Name="UpSub" Text="oturum 0 B" FontSize="9.5" Foreground="{StaticResource TextFaintBrush}" />
+                                        </StackPanel>
+                                    </Border>
+                                    <Border Grid.Row="1" Grid.Column="1" Style="{StaticResource MetricCard}" Margin="6,6,0,0">
+                                        <StackPanel>
+                                            <TextBlock Text="ÇIKIŞ IP" Style="{StaticResource Caption}" />
+                                            <TextBlock x:Name="IpValue" Text="—" Style="{StaticResource Metric}" FontSize="17" Margin="0,4,0,0" TextTrimming="CharacterEllipsis" />
+                                            <TextBlock x:Name="IpSub" Text="DPI modu IP gizlemez" FontSize="9.5" Foreground="{StaticResource TextFaintBrush}" TextTrimming="CharacterEllipsis" />
+                                        </StackPanel>
+                                    </Border>
+                                </Grid>
+                            </Grid>
+                        </Border>
+
+                        <Grid Margin="0,14,0,0">
+                            <Grid.ColumnDefinitions>
+                                <ColumnDefinition Width="1.92*" />
+                                <ColumnDefinition Width="*" />
+                            </Grid.ColumnDefinitions>
+
+                            <Border Grid.Column="0" Style="{StaticResource Card}" Margin="0,0,14,0" Padding="20,16">
+                                <Grid>
+                                    <Grid.RowDefinitions>
+                                        <RowDefinition Height="Auto" />
+                                        <RowDefinition Height="*" />
+                                    </Grid.RowDefinitions>
+                                    <Grid>
+                                        <StackPanel Orientation="Horizontal">
+                                            <TextBlock Text="CANLI TRAFİK" Style="{StaticResource Caption}" VerticalAlignment="Center" />
+                                            <Border Style="{StaticResource Chip}" Padding="7,1" Margin="9,0,0,0">
+                                                <TextBlock Text="son 60 sn" FontSize="9" Foreground="{StaticResource TextFaintBrush}" />
+                                            </Border>
+                                        </StackPanel>
+                                        <StackPanel Orientation="Horizontal" HorizontalAlignment="Right">
+                                            <Ellipse Width="6" Height="6" Fill="{StaticResource MintBrush}" VerticalAlignment="Center" />
+                                            <TextBlock x:Name="DownRate" Text="0 B/s" FontFamily="{StaticResource MonoFont}" FontSize="10" Foreground="{StaticResource TextDimBrush}" Margin="6,0,14,0" />
+                                            <Ellipse Width="6" Height="6" Fill="{StaticResource IrisBrush}" VerticalAlignment="Center" />
+                                            <TextBlock x:Name="UpRate" Text="0 B/s" FontFamily="{StaticResource MonoFont}" FontSize="10" Foreground="{StaticResource TextDimBrush}" Margin="6,0,0,0" />
+                                        </StackPanel>
+                                    </Grid>
+                                    <Grid x:Name="TrafficHost" Grid.Row="1" Height="136" Margin="0,8,0,0" />
+                                </Grid>
+                            </Border>
+
+                            <Border Grid.Column="1" Style="{StaticResource Card}" Padding="20,16">
+                                <StackPanel>
+                                    <TextBlock Text="BAĞLANTI" Style="{StaticResource Caption}" Margin="0,0,0,8" />
+                                    <Grid Margin="0,3">
+                                        <TextBlock Text="Mod" FontSize="11" Foreground="{StaticResource TextFaintBrush}" />
+                                        <TextBlock x:Name="DetailMode" Text="—" FontSize="11" HorizontalAlignment="Right" Foreground="{StaticResource TextBrush}" />
+                                    </Grid>
+                                    <Grid Margin="0,3">
+                                        <TextBlock Text="Uç" FontSize="11" Foreground="{StaticResource TextFaintBrush}" />
+                                        <TextBlock x:Name="DetailEndpoint" Text="—" FontFamily="{StaticResource MonoFont}" FontSize="10" HorizontalAlignment="Right" Foreground="{StaticResource TextBrush}" TextTrimming="CharacterEllipsis" />
+                                    </Grid>
+                                    <Grid Margin="0,3">
+                                        <TextBlock Text="TUN" FontSize="11" Foreground="{StaticResource TextFaintBrush}" />
+                                        <TextBlock x:Name="DetailTun" Text="—" FontSize="11" HorizontalAlignment="Right" Foreground="{StaticResource TextBrush}" />
+                                    </Grid>
+                                    <Grid Margin="0,3">
+                                        <TextBlock Text="DNS" FontSize="11" Foreground="{StaticResource TextFaintBrush}" />
+                                        <TextBlock x:Name="DetailDns" Text="—" FontSize="11" HorizontalAlignment="Right" Foreground="{StaticResource TextBrush}" />
+                                    </Grid>
+                                    <Grid Margin="0,3">
+                                        <TextBlock Text="Parçalayıcı" FontSize="11" Foreground="{StaticResource TextFaintBrush}" />
+                                        <TextBlock x:Name="DetailFrag" Text="—" FontFamily="{StaticResource MonoFont}" FontSize="10" HorizontalAlignment="Right" Foreground="{StaticResource TextBrush}" />
+                                    </Grid>
+                                    <Grid Margin="0,3">
+                                        <TextBlock Text="Süre" FontSize="11" Foreground="{StaticResource TextFaintBrush}" />
+                                        <TextBlock x:Name="DetailUptime" Text="—" FontFamily="{StaticResource MonoFont}" FontSize="10" HorizontalAlignment="Right" Foreground="{StaticResource TextBrush}" />
+                                    </Grid>
+                                    <Grid Margin="0,3">
+                                        <TextBlock Text="Sağlayıcı" FontSize="11" Foreground="{StaticResource TextFaintBrush}" />
+                                        <TextBlock x:Name="DetailProvider" Text="—" FontSize="10" HorizontalAlignment="Right" Foreground="{StaticResource TextBrush}" TextTrimming="CharacterEllipsis" MaxWidth="150" />
+                                    </Grid>
+                                    <Border Style="{StaticResource Divider}" Margin="0,8" />
+                                    <Grid>
+                                        <TextBlock Text="Bugün" FontSize="11" Foreground="{StaticResource TextFaintBrush}" />
+                                        <TextBlock x:Name="DetailToday" Text="↓ 0 B · ↑ 0 B" FontFamily="{StaticResource MonoFont}" FontSize="9.5" HorizontalAlignment="Right" Foreground="{StaticResource TextDimBrush}" />
+                                    </Grid>
+                                </StackPanel>
+                            </Border>
+                        </Grid>
+
+                        <Grid Margin="0,14,0,0">
+                            <Grid.ColumnDefinitions>
+                                <ColumnDefinition Width="1.35*" />
+                                <ColumnDefinition Width="*" />
+                            </Grid.ColumnDefinitions>
+                            <Border Grid.Column="0" Style="{StaticResource Card}" Margin="0,0,14,0" Padding="20,16">
+                                <StackPanel>
+                                    <Grid>
+                                        <StackPanel Orientation="Horizontal">
+                                            <TextBlock Text="KAPSAM" Style="{StaticResource Caption}" VerticalAlignment="Center" />
+                                            <TextBlock x:Name="ScopeDetail" Text="yalnızca seçili uygulamalar" FontSize="9.5" Foreground="{StaticResource TextFaintBrush}" Margin="9,0,0,0" VerticalAlignment="Center" />
+                                        </StackPanel>
+                                        <Button x:Name="EditScopeButton" Style="{StaticResource GhostButton}" Content="Düzenle" Height="24" Padding="10,0" HorizontalAlignment="Right" FontSize="10" />
+                                    </Grid>
+                                    <WrapPanel x:Name="ScopeChips" Margin="0,11,0,0" />
+                                </StackPanel>
+                            </Border>
+                            <Border Grid.Column="1" Style="{StaticResource Card}" Padding="20,16">
+                                <StackPanel>
+                                    <Grid>
+                                        <TextBlock Text="SON OLAYLAR" Style="{StaticResource Caption}" VerticalAlignment="Center" />
+                                        <Button x:Name="OpenLogsButton" Style="{StaticResource GhostButton}" Content="Günlük" Height="24" Padding="10,0" HorizontalAlignment="Right" FontSize="10" />
+                                    </Grid>
+                                    <StackPanel x:Name="EventList" Margin="0,8,0,0" />
+                                </StackPanel>
+                            </Border>
+                        </Grid>
+                    </StackPanel>
+                </ScrollViewer>
+
+                <!-- ================================================== scope -->
+                <ScrollViewer x:Name="PageScope" Visibility="Collapsed" VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled">
+                    <StackPanel Margin="26,16,26,24">
+                        <Grid Margin="0,0,0,14">
+                            <StackPanel>
+                                <TextBlock Text="Kapsam" Style="{StaticResource H1}" />
+                                <TextBlock Text="Tünele giren uygulamalar. Diğer her şey normal hattında kalır." Style="{StaticResource Body}" Margin="0,3,0,0" />
+                            </StackPanel>
+                            <StackPanel Orientation="Horizontal" HorizontalAlignment="Right" VerticalAlignment="Center">
+                                <Button x:Name="DetectButton" Style="{StaticResource GhostButton}" Content="Yeniden tespit et" Height="30" />
+                            </StackPanel>
+                        </Grid>
+
+                        <Grid>
+                            <Grid.ColumnDefinitions>
+                                <ColumnDefinition Width="*" />
+                                <ColumnDefinition Width="*" />
+                            </Grid.ColumnDefinitions>
+                            <Border Grid.Column="0" Style="{StaticResource Card}" Margin="0,0,7,0" Padding="18">
+                                <StackPanel>
+                                    <Grid>
+                                        <TextBlock Text="VARSAYILAN TARAYICI" Style="{StaticResource Caption}" VerticalAlignment="Center" />
+                                        <ToggleButton x:Name="BrowserToggle" Style="{StaticResource Switch}" HorizontalAlignment="Right" IsChecked="True" />
+                                    </Grid>
+                                    <StackPanel Orientation="Horizontal" Margin="0,12,0,4">
+                                        <Grid x:Name="BrowserIconHost" Width="42" Height="42" Margin="0,0,12,0" />
+                                        <StackPanel VerticalAlignment="Center">
+                                            <TextBlock x:Name="BrowserName" Text="Tarayıcı" FontSize="15" FontWeight="SemiBold" />
+                                            <TextBlock x:Name="BrowserState" Text="Tespit ediliyor…" FontSize="10" Foreground="{StaticResource TextFaintBrush}" Margin="0,2,0,0" />
+                                        </StackPanel>
+                                    </StackPanel>
+                                    <TextBlock x:Name="BrowserPath" Text="—" FontFamily="{StaticResource MonoFont}" FontSize="9.5" Foreground="{StaticResource TextFaintBrush}"
+                                               TextTrimming="CharacterEllipsis" ToolTip="Tarayıcı yolu" Margin="0,7,0,0" />
+                                    <TextBlock Text="Yalnızca bu tarayıcının TCP trafiği tünellenir; sekmeler bağlandıktan sonra yenilenmeli." Style="{StaticResource Body}" FontSize="10.5" Margin="0,8,0,0" />
+                                </StackPanel>
+                            </Border>
+
+                            <Border Grid.Column="1" Style="{StaticResource Card}" Margin="7,0,0,0" Padding="18">
+                                <StackPanel>
+                                    <Grid>
+                                        <TextBlock Text="DISCORD" Style="{StaticResource Caption}" VerticalAlignment="Center" />
+                                        <ToggleButton x:Name="DiscordToggle" Style="{StaticResource Switch}" HorizontalAlignment="Right" IsChecked="True" />
+                                    </Grid>
+                                    <StackPanel Orientation="Horizontal" Margin="0,12,0,4">
+                                        <Grid Width="42" Height="42" Margin="0,0,12,0">
+                                            <Border CornerRadius="11" Background="#FF5865F2">
+                                                <TextBlock Text="D" FontFamily="{StaticResource DisplayFont}" FontSize="20" FontWeight="Bold" Foreground="White" HorizontalAlignment="Center" VerticalAlignment="Center" />
+                                            </Border>
+                                        </Grid>
+                                        <StackPanel VerticalAlignment="Center">
+                                            <TextBlock Text="Discord" FontSize="15" FontWeight="SemiBold" />
+                                            <TextBlock Text="Discord.exe ve 4 yardımcı süreç" FontSize="10" Foreground="{StaticResource TextFaintBrush}" Margin="0,2,0,0" />
+                                        </StackPanel>
+                                    </StackPanel>
+                                    <TextBlock Text="discord.com, discord.gg, discordapp.net ve 7 alan adı daha tünel kapsamında." Style="{StaticResource Body}" FontSize="10.5" Margin="0,8,0,0" />
+                                </StackPanel>
+                            </Border>
+                        </Grid>
+
+                        <Border Style="{StaticResource Card}" Margin="0,14,0,0" Padding="18">
+                            <StackPanel>
+                                <Grid>
+                                    <StackPanel Orientation="Horizontal">
+                                        <TextBlock Text="ÖZEL UYGULAMALAR" Style="{StaticResource Caption}" VerticalAlignment="Center" />
+                                        <TextBlock x:Name="CustomCount" Text="0 uygulama" FontSize="9.5" Foreground="{StaticResource TextFaintBrush}" Margin="9,0,0,0" VerticalAlignment="Center" />
+                                    </StackPanel>
+                                    <Button x:Name="AddAppButton" Style="{StaticResource GhostButton}" Content="+  Uygulama ekle" Height="28" Padding="12,0" HorizontalAlignment="Right" FontSize="10.5" />
+                                </Grid>
+                                <StackPanel x:Name="CustomAppsList" Margin="0,10,0,0" />
+                            </StackPanel>
+                        </Border>
+
+                        <Grid Margin="0,14,0,0">
+                            <Grid.ColumnDefinitions>
+                                <ColumnDefinition Width="1.4*" />
+                                <ColumnDefinition Width="*" />
+                            </Grid.ColumnDefinitions>
+                            <Border Grid.Column="0" Style="{StaticResource Card}" Margin="0,0,14,0" Padding="18">
+                                <StackPanel>
+                                    <Grid>
+                                        <StackPanel Orientation="Horizontal">
+                                            <TextBlock Text="TÜMÜNÜ TÜNELLE" Style="{StaticResource Caption}" Foreground="{StaticResource AmberBrush}" VerticalAlignment="Center" />
+                                            <Border Style="{StaticResource Chip}" Padding="7,1" Margin="8,0,0,0">
+                                                <TextBlock Text="gelişmiş" FontSize="9" Foreground="{StaticResource AmberBrush}" />
+                                            </Border>
+                                        </StackPanel>
+                                        <ToggleButton x:Name="AllAppsToggle" Style="{StaticResource Switch}" HorizontalAlignment="Right" />
+                                    </Grid>
+                                    <TextBlock Text="Özel ve yerel ağlar hariç tüm trafik tünelden geçer. Tek tek uygulama seçmek istemeyenler için." Style="{StaticResource Body}" FontSize="10.5" Margin="0,8,0,0" />
+                                </StackPanel>
+                            </Border>
+                            <Border Grid.Column="1" Style="{StaticResource Card}" Padding="18">
+                                <StackPanel>
+                                    <TextBlock Text="KURAL ÖNİZLEMESİ" Style="{StaticResource Caption}" />
+                                    <TextBlock x:Name="ScopePreview" Text="—" FontFamily="{StaticResource MonoFont}" FontSize="10" Foreground="{StaticResource TextDimBrush}" Margin="0,8,0,0" TextWrapping="Wrap" />
+                                    <TextBlock Text="Değişiklikler tünel açıksa otomatik uygulanır." FontSize="9.5" Foreground="{StaticResource TextFaintBrush}" Margin="0,8,0,0" />
+                                </StackPanel>
+                            </Border>
+                        </Grid>
+
+                        <Border Style="{StaticResource Card}" Margin="0,14,0,0" Padding="18">
+                            <Grid>
+                                <Grid.ColumnDefinitions>
+                                    <ColumnDefinition Width="*" />
+                                    <ColumnDefinition Width="*" />
+                                    <ColumnDefinition Width="*" />
+                                </Grid.ColumnDefinitions>
+                                <StackPanel Grid.Column="0" Margin="0,0,18,0">
+                                    <TextBlock Text="01" FontFamily="{StaticResource DisplayFont}" FontSize="11" FontWeight="SemiBold" Foreground="{StaticResource MintBrush}" />
+                                    <TextBlock Text="Uygulama seç" FontSize="13" Margin="0,4,0,0" />
+                                    <TextBlock Text="Discord ve tarayıcı hazır gelir; oyun veya başka bir istemci ekleyebilirsin." Style="{StaticResource Body}" FontSize="10" Margin="0,4,0,0" />
+                                </StackPanel>
+                                <StackPanel Grid.Column="1" Margin="0,0,18,0">
+                                    <TextBlock Text="02" FontFamily="{StaticResource DisplayFont}" FontSize="11" FontWeight="SemiBold" Foreground="{StaticResource IrisBrush}" />
+                                    <TextBlock Text="Tek tıkla bağlan" FontSize="13" Margin="0,4,0,0" />
+                                    <TextBlock Text="Motor uçları sınar, çalışan modu seçer ve yalnızca seçili süreçleri tüneller." Style="{StaticResource Body}" FontSize="10" Margin="0,4,0,0" />
+                                </StackPanel>
+                                <StackPanel Grid.Column="2">
+                                    <TextBlock Text="03" FontFamily="{StaticResource DisplayFont}" FontSize="11" FontWeight="SemiBold" Foreground="{StaticResource VioletBrush}" />
+                                    <TextBlock Text="Gerisi normal hattında" FontSize="13" Margin="0,4,0,0" />
+                                    <TextBlock Text="Oyunlar, güncellemeler ve diğer her şey doğrudan gider; hızın düşmez." Style="{StaticResource Body}" FontSize="10" Margin="0,4,0,0" />
+                                </StackPanel>
+                            </Grid>
+                        </Border>
+                    </StackPanel>
+                </ScrollViewer>
+
+                <!-- ================================================ network -->
+                <ScrollViewer x:Name="PageNetwork" Visibility="Collapsed" VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled">
+                    <StackPanel Margin="26,16,26,24">
+                        <Grid Margin="0,0,0,14">
+                            <StackPanel>
+                                <TextBlock Text="Ağ" Style="{StaticResource H1}" />
+                                <TextBlock Text="Motor modu, uç seçimi ve tünel sağlığı." Style="{StaticResource Body}" Margin="0,3,0,0" />
+                            </StackPanel>
+                            <Button x:Name="RunDiagnoseButton" Style="{StaticResource GhostButton}" Content="Tanı çalıştır" HorizontalAlignment="Right" VerticalAlignment="Center" Height="30" />
+                        </Grid>
+
+                        <Border Style="{StaticResource Card}" Padding="20,16" Margin="0,0,0,14">
+                            <StackPanel>
+                                <TextBlock Text="MOTOR" Style="{StaticResource Caption}" />
+                                <StackPanel Orientation="Horizontal" Margin="0,10,0,0">
+                                    <RadioButton x:Name="ModeAuto" Style="{StaticResource NavItem}" GroupName="Mode" Content="Otomatik" Tag="&#xE945;" Width="150" IsChecked="True" />
+                                    <RadioButton x:Name="ModeWarp" Style="{StaticResource NavItem}" GroupName="Mode" Content="WARP" Tag="&#xE753;" Width="150" Margin="6,2,0,2" />
+                                    <RadioButton x:Name="ModeDpi" Style="{StaticResource NavItem}" GroupName="Mode" Content="DPI" Tag="&#xE968;" Width="150" Margin="6,2,0,2" />
+                                </StackPanel>
+                                <TextBlock x:Name="ModeDescription" Text="WARP çalışıyorsa IP gizlenir; engelliyse TLS parçalama motoru devreye girer." Style="{StaticResource Body}" FontSize="10.5" Margin="0,9,0,0" />
+                            </StackPanel>
+                        </Border>
+
+                        <Grid>
+                            <Grid.ColumnDefinitions>
+                                <ColumnDefinition Width="1.35*" />
+                                <ColumnDefinition Width="*" />
+                            </Grid.ColumnDefinitions>
+                            <Border Grid.Column="0" Style="{StaticResource Card}" Margin="0,0,14,0" Padding="18">
+                                <StackPanel>
+                                    <StackPanel Orientation="Horizontal">
+                                        <TextBlock Text="WARP UÇLARI" Style="{StaticResource Caption}" VerticalAlignment="Center" />
+                                        <Button x:Name="TestEndpointsButton" Style="{StaticResource GhostButton}" Content="Uçları test et" Height="26" Padding="10,0" HorizontalAlignment="Right" FontSize="10" />
+                                    </StackPanel>
+                                    <StackPanel x:Name="EndpointList" Margin="0,10,0,0" />
+                                </StackPanel>
+                            </Border>
+                            <Border Grid.Column="1" Style="{StaticResource Card}" Padding="18">
+                                <StackPanel>
+                                    <TextBlock Text="TÜNEL AYRINTILARI" Style="{StaticResource Caption}" />
+                                    <Grid Margin="0,8,0,0">
+                                        <TextBlock Text="TUN adaptörü" FontSize="10.5" Foreground="{StaticResource TextFaintBrush}" />
+                                        <TextBlock x:Name="NetTun" Text="—" FontFamily="{StaticResource MonoFont}" FontSize="10" HorizontalAlignment="Right" />
+                                    </Grid>
+                                    <Grid Margin="0,5,0,0">
+                                        <TextBlock Text="Adres" FontSize="10.5" Foreground="{StaticResource TextFaintBrush}" />
+                                        <TextBlock Text="172.19.0.1/30" FontFamily="{StaticResource MonoFont}" FontSize="10" HorizontalAlignment="Right" />
+                                    </Grid>
+                                    <Grid Margin="0,5,0,0">
+                                        <TextBlock Text="DNS" FontSize="10.5" Foreground="{StaticResource TextFaintBrush}" />
+                                        <TextBlock x:Name="NetDns" Text="—" FontSize="10" HorizontalAlignment="Right" />
+                                    </Grid>
+                                    <Grid Margin="0,5,0,0">
+                                        <TextBlock Text="Parçalayıcı" FontSize="10.5" Foreground="{StaticResource TextFaintBrush}" />
+                                        <TextBlock x:Name="NetFrag" Text="—" FontFamily="{StaticResource MonoFont}" FontSize="10" HorizontalAlignment="Right" />
+                                    </Grid>
+                                    <Grid Margin="0,5,0,0">
+                                        <TextBlock Text="IPv6" FontSize="10.5" Foreground="{StaticResource TextFaintBrush}" />
+                                        <TextBlock x:Name="NetIpv6" Text="—" FontSize="10" HorizontalAlignment="Right" />
+                                    </Grid>
+                                    <Grid Margin="0,5,0,0">
+                                        <TextBlock Text="Sağlayıcı" FontSize="10.5" Foreground="{StaticResource TextFaintBrush}" />
+                                        <TextBlock x:Name="NetProvider" Text="—" FontSize="10" HorizontalAlignment="Right" TextTrimming="CharacterEllipsis" MaxWidth="150" />
+                                    </Grid>
+                                </StackPanel>
+                            </Border>
+                        </Grid>
+
+                        <Border Style="{StaticResource Card}" Margin="0,14,0,0" Padding="18">
+                            <StackPanel>
+                                <TextBlock Text="TANILAMA" Style="{StaticResource Caption}" />
+                                <StackPanel x:Name="DiagnosticsList" Margin="0,10,0,0">
+                                    <TextBlock Text="Tanı çalıştırıldığında DNS, Discord API, UDP, IP ve sağlayıcı burada listelenir." Style="{StaticResource Body}" FontSize="10.5" />
+                                </StackPanel>
+                            </StackPanel>
+                        </Border>
+
+                        <Grid Margin="0,14,0,0">
+                            <Grid.ColumnDefinitions>
+                                <ColumnDefinition Width="*" />
+                                <ColumnDefinition Width="*" />
+                                <ColumnDefinition Width="*" />
+                            </Grid.ColumnDefinitions>
+                            <Border Grid.Column="0" Style="{StaticResource FlatCard}" Margin="0,0,7,0">
+                                <StackPanel>
+                                    <TextBlock Text="KONTROL" Style="{StaticResource Caption}" />
+                                    <TextBlock x:Name="NetControl" Text="127.0.0.1:9098" FontFamily="{StaticResource MonoFont}" FontSize="10.5" Margin="0,6,0,0" />
+                                </StackPanel>
+                            </Border>
+                            <Border Grid.Column="1" Style="{StaticResource FlatCard}" Margin="7,0">
+                                <StackPanel>
+                                    <TextBlock Text="MOTOR" Style="{StaticResource Caption}" />
+                                    <TextBlock x:Name="NetEngine" Text="NestCore 1.0.0" FontSize="10.5" Margin="0,6,0,0" />
+                                </StackPanel>
+                            </Border>
+                            <Border Grid.Column="2" Style="{StaticResource FlatCard}" Margin="7,0,0,0">
+                                <StackPanel>
+                                    <TextBlock Text="KORUYUCU" Style="{StaticResource Caption}" />
+                                    <TextBlock x:Name="NetGuard" Text="5 dk · 2 onarım" FontSize="10.5" Margin="0,6,0,0" />
+                                </StackPanel>
+                            </Border>
+                        </Grid>
+                    </StackPanel>
+                </ScrollViewer>
+
+                <!-- =================================================== logs -->
+                <Grid x:Name="PageLogs" Visibility="Collapsed" Margin="26,16,26,24">
+                    <Grid.RowDefinitions>
+                        <RowDefinition Height="Auto" />
+                        <RowDefinition Height="Auto" />
+                        <RowDefinition Height="*" />
+                        <RowDefinition Height="Auto" />
+                    </Grid.RowDefinitions>
+                    <Grid>
+                        <StackPanel>
+                            <TextBlock Text="Günlük" Style="{StaticResource H1}" />
+                            <TextBlock Text="Motor, tünel, parçalayıcı ve koruyucu olayları." Style="{StaticResource Body}" Margin="0,3,0,0" />
+                        </StackPanel>
+                        <StackPanel Orientation="Horizontal" HorizontalAlignment="Right" VerticalAlignment="Center">
+                            <Button x:Name="CopyLogsButton" Style="{StaticResource GhostButton}" Content="Kopyala" Height="28" />
+                            <Button x:Name="ClearLogsButton" Style="{StaticResource GhostButton}" Content="Temizle" Height="28" Margin="8,0,0,0" />
+                        </StackPanel>
+                    </Grid>
+                    <Grid Grid.Row="1" Margin="0,14,0,10">
+                        <StackPanel Orientation="Horizontal">
+                            <RadioButton x:Name="LogTabEngine" Style="{StaticResource PillTab}" GroupName="LogTab" Content="Motor" IsChecked="True" />
+                            <RadioButton x:Name="LogTabTunnel" Style="{StaticResource PillTab}" GroupName="LogTab" Content="Tünel" />
+                            <RadioButton x:Name="LogTabFrag" Style="{StaticResource PillTab}" GroupName="LogTab" Content="Parçalayıcı" />
+                            <RadioButton x:Name="LogTabGuard" Style="{StaticResource PillTab}" GroupName="LogTab" Content="Koruyucu" />
+                        </StackPanel>
+                        <StackPanel Orientation="Horizontal" HorizontalAlignment="Right">
+                            <TextBox x:Name="LogSearch" Style="{StaticResource Input}" Width="190" Height="28" Margin="0,0,8,0" />
+                            <ToggleButton x:Name="LogAutoScroll" Style="{StaticResource Switch}" IsChecked="True" ToolTip="Otomatik kaydır" />
+                        </StackPanel>
+                    </Grid>
+                    <Border Grid.Row="2" Style="{StaticResource Card}" Padding="4" Background="#F2070C16">
+                        <RichTextBox x:Name="LogText" IsReadOnly="True" BorderThickness="0" Background="Transparent"
+                                     Foreground="{StaticResource TextDimBrush}" FontFamily="{StaticResource MonoFont}" FontSize="11"
+                                     VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Auto" Padding="12,8"
+                                     CaretBrush="{StaticResource MintBrush}" />
+                    </Border>
+                    <Grid Grid.Row="3" Margin="0,8,0,0">
+                        <TextBlock x:Name="LogPathText" Text="—" FontFamily="{StaticResource MonoFont}" FontSize="9" Foreground="{StaticResource TextFaintBrush}" TextTrimming="CharacterEllipsis" />
+                        <TextBlock x:Name="LogStatusText" Text="canlı" FontSize="9" Foreground="{StaticResource MintBrush}" HorizontalAlignment="Right" />
+                    </Grid>
+                </Grid>
+
+                <!-- ================================================ settings -->
+                <ScrollViewer x:Name="PageSettings" Visibility="Collapsed" VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled">
+                    <StackPanel Margin="26,16,26,24">
+                        <TextBlock Text="Ayarlar" Style="{StaticResource H1}" />
+                        <TextBlock Text="NestOfNET'i kendi kullanımına göre ayarla." Style="{StaticResource Body}" Margin="0,3,0,16" />
+
+                        <Grid>
+                            <Grid.ColumnDefinitions>
+                                <ColumnDefinition Width="*" />
+                                <ColumnDefinition Width="*" />
+                            </Grid.ColumnDefinitions>
+                            <StackPanel Grid.Column="0" Margin="0,0,7,0">
+                                <Border Style="{StaticResource Card}" Padding="18">
+                                    <StackPanel>
+                                        <TextBlock Text="GENEL" Style="{StaticResource Caption}" />
+                                        <Grid Margin="0,12,0,0">
+                                            <StackPanel>
+                                                <TextBlock Text="Dil" FontSize="12" />
+                                                <TextBlock Text="Arayüz dili anında değişir." FontSize="9.5" Foreground="{StaticResource TextFaintBrush}" />
+                                            </StackPanel>
+                                            <StackPanel Orientation="Horizontal" HorizontalAlignment="Right">
+                                                <RadioButton x:Name="LangTr" Style="{StaticResource PillTab}" GroupName="Lang" Content="Türkçe" IsChecked="True" />
+                                                <RadioButton x:Name="LangEn" Style="{StaticResource PillTab}" GroupName="Lang" Content="English" />
+                                            </StackPanel>
+                                        </Grid>
+                                        <Border Style="{StaticResource Divider}" />
+                                        <Grid>
+                                            <StackPanel>
+                                                <TextBlock Text="Windows açılışında bağlan" FontSize="12" />
+                                                <TextBlock Text="Bilgisayar açılınca tünel kendiliğinden kurulur." FontSize="9.5" Foreground="{StaticResource TextFaintBrush}" />
+                                            </StackPanel>
+                                            <ToggleButton x:Name="AutoConnectToggle" Style="{StaticResource Switch}" HorizontalAlignment="Right" VerticalAlignment="Center" />
+                                        </Grid>
+                                        <Grid Margin="0,12,0,0">
+                                            <StackPanel>
+                                                <TextBlock Text="Otomatik yedek motor" FontSize="12" />
+                                                <TextBlock Text="WARP trafik taşımazsa DPI'ya geçer." FontSize="9.5" Foreground="{StaticResource TextFaintBrush}" />
+                                            </StackPanel>
+                                            <ToggleButton x:Name="AutoFallbackToggle" Style="{StaticResource Switch}" HorizontalAlignment="Right" VerticalAlignment="Center" />
+                                        </Grid>
+                                    </StackPanel>
+                                </Border>
+
+                                <Border Style="{StaticResource Card}" Padding="18" Margin="0,14,0,0">
+                                    <StackPanel>
+                                        <TextBlock Text="GÖRÜNÜM" Style="{StaticResource Caption}" />
+                                        <Grid Margin="0,12,0,0">
+                                            <StackPanel>
+                                                <TextBlock Text="Tepsi simgesi" FontSize="12" />
+                                                <TextBlock Text="Kapatınca tepsiye küçülür." FontSize="9.5" Foreground="{StaticResource TextFaintBrush}" />
+                                            </StackPanel>
+                                            <ToggleButton x:Name="TrayToggle" Style="{StaticResource Switch}" HorizontalAlignment="Right" VerticalAlignment="Center" IsChecked="True" />
+                                        </Grid>
+                                        <Grid Margin="0,12,0,0">
+                                            <StackPanel>
+                                                <TextBlock Text="Bildirimler" FontSize="12" />
+                                                <TextBlock Text="Tünel düşünce haber verir." FontSize="9.5" Foreground="{StaticResource TextFaintBrush}" />
+                                            </StackPanel>
+                                            <ToggleButton x:Name="NotificationsToggle" Style="{StaticResource Switch}" HorizontalAlignment="Right" VerticalAlignment="Center" IsChecked="True" />
+                                        </Grid>
+                                    </StackPanel>
+                                </Border>
+                            </StackPanel>
+
+                            <StackPanel Grid.Column="1" Margin="7,0,0,0">
+                                <Border Style="{StaticResource Card}" Padding="18">
+                                    <StackPanel>
+                                        <TextBlock Text="SİSTEM" Style="{StaticResource Caption}" />
+                                        <Button x:Name="InstallShortcutButton" Style="{StaticResource GhostButton}" Content="Başlat menüsüne kısayol ekle" HorizontalAlignment="Left" Margin="0,12,0,0" />
+                                        <Button x:Name="OpenDataButton" Style="{StaticResource GhostButton}" Content="Veri klasörünü aç" HorizontalAlignment="Left" Margin="0,8,0,0" />
+                                        <Button x:Name="ResetStatsButton" Style="{StaticResource GhostButton}" Content="Trafik sayaçlarını sıfırla" HorizontalAlignment="Left" Margin="0,8,0,0" />
+                                        <Button x:Name="DiagnoseBundleButton" Style="{StaticResource GhostButton}" Content="Tanı paketi oluştur" HorizontalAlignment="Left" Margin="0,8,0,0" />
+                                        <TextBlock x:Name="DataPathText" Text="C:\ProgramData\NestOfNET" FontFamily="{StaticResource MonoFont}" FontSize="9" Foreground="{StaticResource TextFaintBrush}" Margin="0,10,0,0" TextTrimming="CharacterEllipsis" />
+                                    </StackPanel>
+                                </Border>
+
+                                <Border Style="{StaticResource Card}" Padding="18" Margin="0,14,0,0">
+                                    <StackPanel>
+                                        <TextBlock Text="GÜNCELLEME" Style="{StaticResource Caption}" />
+                                        <TextBlock x:Name="UpdateText" Text="Kurulu sürüm: v1.0.0" Style="{StaticResource Body}" FontSize="10.5" Margin="0,8,0,0" />
+                                        <Button x:Name="CheckUpdateButton" Style="{StaticResource GhostButton}" Content="Güncellemeyi denetle" HorizontalAlignment="Left" Margin="0,10,0,0" />
+                                    </StackPanel>
+                                </Border>
+                            </StackPanel>
+                        </Grid>
+
+                        <Border Style="{StaticResource Card}" Padding="20" Margin="0,14,0,0">
+                            <Grid>
+                                <StackPanel Orientation="Horizontal">
+                                    <Image x:Name="AboutLogo" Width="46" Height="46" Margin="0,0,14,0" />
+                                    <StackPanel VerticalAlignment="Center">
+                                        <TextBlock Text="NestOfNET" Style="{StaticResource H2}" />
+                                        <TextBlock Text="Tek yuva, tüm bağlantılar · MIT lisansı" Style="{StaticResource Body}" FontSize="10.5" />
+                                        <TextBlock x:Name="AboutEngine" Text="NestCore v1.0.0 · C# / .NET Framework 4.8" FontSize="9.5" Foreground="{StaticResource TextFaintBrush}" Margin="0,3,0,0" />
+                                    </StackPanel>
+                                </StackPanel>
+                                <TextBlock x:Name="AboutBuild" Text="imzasız derleme" FontSize="9.5" Foreground="{StaticResource TextFaintBrush}" HorizontalAlignment="Right" VerticalAlignment="Center" />
+                            </Grid>
+                        </Border>
+                    </StackPanel>
+                </ScrollViewer>
+
+                <!-- ================================================= about -->
+                <ScrollViewer x:Name="PageAbout" Visibility="Collapsed" VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled">
+                    <StackPanel Margin="26,16,26,24" MaxWidth="720" HorizontalAlignment="Left">
+                        <TextBlock Text="Hakkında" Style="{StaticResource H1}" />
+                        <TextBlock Text="NestOfNET, WarpCord ve NetCord'un birleşik halidir." Style="{StaticResource Body}" Margin="0,3,0,18" />
+                        <Border Style="{StaticResource Card}" Padding="24">
+                            <StackPanel>
+                                <StackPanel Orientation="Horizontal">
+                                    <Image x:Name="AboutLogo2" Width="64" Height="64" Margin="0,0,18,0" />
+                                    <StackPanel VerticalAlignment="Center">
+                                        <TextBlock Text="NestOfNET" Style="{StaticResource Display}" />
+                                        <TextBlock Text="Sürüm 1.0.0 · NestCore" Style="{StaticResource Body}" />
+                                    </StackPanel>
+                                </StackPanel>
+                                <Border Style="{StaticResource Divider}" Margin="0,18" />
+                                <TextBlock Text="Discord, varsayılan tarayıcı ve eklediğin uygulamalar tek tünelde; geri kalan her şey normal hattında. WARP çalışmıyorsa TLS parçalama motoru devreye girer. Motor C# ile yazılmış kalıcı bir gözcü süreçtir; PowerShell kullanmaz." Style="{StaticResource Body}" />
+                                <TextBlock Text="WarpCord ve NetCord görevleri bağlanırken duraklatılır, kesince geri açılır. Hiçbir veri silinmez." Style="{StaticResource Body}" Margin="0,10,0,0" />
+                                <Border Style="{StaticResource Divider}" Margin="0,18" />
+                                <Grid>
+                                    <TextBlock Text="Lisans" FontSize="11" Foreground="{StaticResource TextFaintBrush}" />
+                                    <TextBlock Text="MIT" FontSize="11" HorizontalAlignment="Right" />
+                                </Grid>
+                                <Grid Margin="0,6,0,0">
+                                    <TextBlock Text="Motor" FontSize="11" Foreground="{StaticResource TextFaintBrush}" />
+                                    <TextBlock Text="NestCore 1.0.0 · sing-box 1.14.4" FontSize="11" HorizontalAlignment="Right" />
+                                </Grid>
+                                <Grid Margin="0,6,0,0">
+                                    <TextBlock Text="Arayüz" FontSize="11" Foreground="{StaticResource TextFaintBrush}" />
+                                    <TextBlock Text="WPF · .NET Framework 4.8 · tek dosya" FontSize="11" HorizontalAlignment="Right" />
+                                </Grid>
+                            </StackPanel>
+                        </Border>
+                    </StackPanel>
+                </ScrollViewer>
+            </Grid>
+        </Grid>
+
+        <!-- ==================================================== footer -->
+        <Border Grid.Row="2" Background="#4D060B14" BorderBrush="#331D2B45" BorderThickness="0,1,0,0">
+            <Grid Margin="16,0">
+                <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
+                    <Ellipse x:Name="FooterDot" Width="6" Height="6" Fill="{StaticResource TextFaintBrush}" VerticalAlignment="Center" />
+                    <TextBlock x:Name="FooterState" Text="Motor kapalı" FontSize="9.5" Foreground="{StaticResource TextDimBrush}" Margin="7,0,14,0" />
+                    <TextBlock x:Name="FooterEngine" Text="gömülü motor" FontSize="9.5" Foreground="{StaticResource TextFaintBrush}" TextTrimming="CharacterEllipsis" MaxWidth="360" />
+                </StackPanel>
+                <TextBlock Text="NestCore · kalıcı gözcü · 1 sn canlı durum" FontSize="9.5" Foreground="{StaticResource TextFaintBrush}" HorizontalAlignment="Right" VerticalAlignment="Center" />
+            </Grid>
+        </Border>
+    </Grid>
+
+    <!-- ================================================= command palette -->
+    <Grid x:Name="PaletteOverlay" Visibility="Collapsed" Background="#B3050912">
+        <Border Width="540" VerticalAlignment="Top" Margin="0,120,0,0" CornerRadius="16" Background="#FA0D1626"
+                BorderBrush="{StaticResource StrokeBrightBrush}" BorderThickness="1" Padding="14">
+            <StackPanel>
+                <Grid>
+                    <TextBlock Text="&#xE721;" FontFamily="{StaticResource IconFont}" FontSize="14" Foreground="{StaticResource TextFaintBrush}" VerticalAlignment="Center" Margin="4,0,0,0" />
+                    <TextBox x:Name="PaletteInput" Style="{StaticResource Input}" Margin="28,0,0,0" Height="40" Background="Transparent" BorderThickness="0"
+                             FontSize="14" />
+                </Grid>
+                <ListBox x:Name="PaletteList" Background="Transparent" BorderThickness="0" Margin="0,10,0,0" MaxHeight="320"
+                         ScrollViewer.HorizontalScrollBarVisibility="Disabled">
+                    <ListBox.ItemContainerStyle>
+                        <Style TargetType="ListBoxItem">
+                            <Setter Property="Padding" Value="12,9" />
+                            <Setter Property="Foreground" Value="{StaticResource TextDimBrush}" />
+                            <Setter Property="FontSize" Value="12" />
+                            <Setter Property="Template">
+                                <Setter.Value>
+                                    <ControlTemplate TargetType="ListBoxItem">
+                                        <Border x:Name="Fill" CornerRadius="8" Background="Transparent" Padding="{TemplateBinding Padding}">
+                                            <ContentPresenter />
+                                        </Border>
+                                        <ControlTemplate.Triggers>
+                                            <Trigger Property="IsMouseOver" Value="True">
+                                                <Setter TargetName="Fill" Property="Background" Value="#14FFFFFF" />
+                                            </Trigger>
+                                            <Trigger Property="IsSelected" Value="True">
+                                                <Setter TargetName="Fill" Property="Background" Value="#2E4DE1C1" />
+                                                <Setter Property="Foreground" Value="{StaticResource TextBrush}" />
+                                            </Trigger>
+                                        </ControlTemplate.Triggers>
+                                    </ControlTemplate>
+                                </Setter.Value>
+                            </Setter>
+                        </Style>
+                    </ListBox.ItemContainerStyle>
+                </ListBox>
+                <Grid Margin="4,8,4,0">
+                    <TextBlock Text="↑↓ gez · Enter çalıştır · Esc kapat" FontSize="9.5" Foreground="{StaticResource TextFaintBrush}" />
+                    <TextBlock x:Name="PaletteHint" Text="Ctrl K" FontFamily="{StaticResource MonoFont}" FontSize="9" Foreground="{StaticResource TextFaintBrush}" HorizontalAlignment="Right" />
+                </Grid>
+            </StackPanel>
+        </Border>
+    </Grid>
+
+    <!-- ============================================================ toast -->
+    <Border x:Name="Toast" Visibility="Collapsed" HorizontalAlignment="Center" VerticalAlignment="Bottom" Margin="0,0,0,54"
+            CornerRadius="10" Background="#F20D1626" BorderBrush="{StaticResource StrokeBrightBrush}" BorderThickness="1" Padding="16,10">
+        <StackPanel Orientation="Horizontal">
+            <TextBlock x:Name="ToastIcon" Text="&#xE73E;" FontFamily="{StaticResource IconFont}" FontSize="13" Foreground="{StaticResource MintBrush}" Margin="0,0,8,0" VerticalAlignment="Center" />
+            <TextBlock x:Name="ToastText" Text="Hazır" FontSize="11.5" Foreground="{StaticResource TextBrush}" VerticalAlignment="Center" />
+        </StackPanel>
+    </Border>
+</Grid>

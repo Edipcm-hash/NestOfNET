@@ -966,6 +966,11 @@ namespace NestOfNET.Engine
                         }
                         _scope.Mode = NormalizeMode(mode);
                         _scope.Save();
+                        if (_profiles != null && _profiles.ActiveEntry != null)
+                        {
+                            _profiles.ActiveEntry.Scope = _scope;
+                            _profiles.Save();
+                        }
                         _installed = true;
                         _settings.Installed = true;
                         DetectBrowser();
@@ -1022,6 +1027,11 @@ namespace NestOfNET.Engine
                     {
                         _scope.Mode = NormalizeMode(request.GetString("mode", "auto"));
                         _scope.Save();
+                        if (_profiles != null && _profiles.ActiveEntry != null)
+                        {
+                            _profiles.ActiveEntry.Scope = _scope;
+                            _profiles.Save();
+                        }
                         AddEvent("mode", "Mod: " + _scope.Mode);
                         response["ok"] = true;
                         if (_runtime.Running)

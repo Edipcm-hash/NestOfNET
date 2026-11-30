@@ -2,6 +2,7 @@ using System;
 using System.Collections.Generic;
 using System.Globalization;
 using System.Net;
+using System.ServiceProcess;
 using System.Text;
 
 namespace NestOfNET.Engine
@@ -10,6 +11,13 @@ namespace NestOfNET.Engine
     {
         public bool Host;
         public bool Boot;
+        public bool Service;
+        public bool InstallService;
+        public bool UninstallService;
+        public bool ServiceStatus;
+        public bool LeakArm;
+        public bool LeakDisarm;
+        public bool LeakStatus;
         public bool Connect;
         public bool Disconnect;
         public bool Status;
@@ -51,6 +59,13 @@ namespace NestOfNET.Engine
                 {
                     case "--host": options.Host = true; break;
                     case "--boot": options.Boot = true; break;
+                    case "--service": options.Service = true; break;
+                    case "--install-service": options.InstallService = true; break;
+                    case "--uninstall-service": options.UninstallService = true; break;
+                    case "--service-status": options.ServiceStatus = true; break;
+                    case "--leak-arm": options.LeakArm = true; break;
+                    case "--leak-disarm": options.LeakDisarm = true; break;
+                    case "--leak-status": options.LeakStatus = true; break;
                     case "--connect": options.Connect = true; break;
                     case "--disconnect": options.Disconnect = true; break;
                     case "--status": options.Status = true; break;
@@ -111,6 +126,8 @@ namespace NestOfNET.Engine
             builder.AppendLine("NestOfNET motoru " + AppInfo.Version);
             builder.AppendLine();
             builder.AppendLine("  NestOfNET.Engine.exe --host [--boot]");
+            builder.AppendLine("  NestOfNET.Engine.exe --service | --install-service | --uninstall-service | --service-status");
+            builder.AppendLine("  NestOfNET.Engine.exe --leak-arm | --leak-disarm | --leak-status");
             builder.AppendLine("  NestOfNET.Engine.exe --connect [--mode auto|warp|dpi] [--endpoint IP:PORT]");
             builder.AppendLine("                              [--scope dosya.json] [--dry-run] [--force-account] [--json]");
             builder.AppendLine("  NestOfNET.Engine.exe --disconnect|--repair|--status|--uninstall [--json]");
@@ -161,6 +178,19 @@ namespace NestOfNET.Engine
                 return 0;
             }
             if (options.Frag) return Commands.Frag(options);
+            if (options.Service)
+            {
+                try
+                {
+                    ServiceBase.Run(new NestService());
+                    return 0;
+                }
+                catch (Exception ex)
+                {
+                    Console.Error.WriteLine("Servis baslatilamadi: " + ex.Message);
+                    return 7;
+                }
+            }
 
             bool quiet = options.Json;
             Progress.ConsoleEnabled = !quiet;
@@ -172,7 +202,9 @@ namespace NestOfNET.Engine
             catch { }
 
             bool needsAdmin = options.Connect && !options.DryRun || options.Disconnect || options.Repair ||
-                              options.Uninstall || options.Host || options.TestEndpoints;
+                              options.Uninstall || options.Host || options.TestEndpoints ||
+                              options.InstallService || options.UninstallService ||
+                              options.LeakArm || options.LeakDisarm;
             if (needsAdmin && !Native.IsAdmin())
             {
                 if (options.NoElevate)
@@ -189,6 +221,12 @@ namespace NestOfNET.Engine
             try
             {
                 if (options.Host) return Commands.Host(options);
+                if (options.InstallService) return Commands.InstallService(options);
+                if (options.UninstallService) return Commands.UninstallService(options);
+                if (options.ServiceStatus) return Commands.ServiceStatus(options);
+                if (options.LeakArm) return Commands.LeakArm(options);
+                if (options.LeakDisarm) return Commands.LeakDisarm(options);
+                if (options.LeakStatus) return Commands.LeakStatus(options);
                 if (options.Connect) return Commands.Connect(options);
                 if (options.Disconnect) return Commands.Disconnect(options);
                 if (options.Status) return Commands.Status(options);

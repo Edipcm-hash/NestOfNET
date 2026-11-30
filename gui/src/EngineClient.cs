@@ -137,9 +137,19 @@ namespace NestOfNET
             return Get("/v1/traffic");
         }
 
+        public JsonObject Stats()
+        {
+            return Get("/v1/stats");
+        }
+
         public JsonObject Scope()
         {
             return Get("/v1/scope");
+        }
+
+        public JsonObject Profiles()
+        {
+            return Get("/v1/profiles");
         }
 
         public JsonObject Events(int after)

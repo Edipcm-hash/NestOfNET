@@ -70,6 +70,7 @@ namespace NestOfNET.Engine
         public string Mode = "auto";
         public bool AutoConnect = true;
         public bool AutoFallback = true;
+        public bool KillSwitch = true;
         public bool Installed;
         public string LastMode = "";
         public long InstalledAt;
@@ -86,6 +87,7 @@ namespace NestOfNET.Engine
                 settings.Mode = json.GetString("mode", "auto");
                 settings.AutoConnect = json.GetBool("autoConnect", true);
                 settings.AutoFallback = json.GetBool("autoFallback", true);
+                settings.KillSwitch = json.GetBool("killSwitch", true);
                 settings.Installed = json.GetBool("installed", false);
                 settings.LastMode = json.GetString("lastMode", "");
                 settings.InstalledAt = json.GetLong("installedAt", 0);
@@ -106,6 +108,7 @@ namespace NestOfNET.Engine
             json["mode"] = Mode;
             json["autoConnect"] = AutoConnect;
             json["autoFallback"] = AutoFallback;
+            json["killSwitch"] = KillSwitch;
             json["installed"] = Installed;
             json["lastMode"] = LastMode;
             json["installedAt"] = InstalledAt;
@@ -141,6 +144,7 @@ namespace NestOfNET.Engine
             }
             Log.Step("WARP uçları deneniyor (Cable Engine)");
             List<EndpointProbe> probes = ProbeAll(maxCandidates, budgetSeconds);
+            EndpointCache.Record(NetworkInfo.Ssid(), probes);
             foreach (EndpointProbe probe in probes)
             {
                 if (!probe.Ok) continue;
@@ -153,7 +157,9 @@ namespace NestOfNET.Engine
 
         public static List<EndpointProbe> TestAll(WarpAccount account, string unusedPath, int maxCandidates, bool quick)
         {
-            return ProbeAll(maxCandidates, quick ? 6 : 12);
+            List<EndpointProbe> probes = ProbeAll(maxCandidates, quick ? 6 : 12);
+            EndpointCache.Record(NetworkInfo.Ssid(), probes);
+            return probes;
         }
 
         private static List<EndpointProbe> ProbeAll(int maxCandidates, int timeoutSeconds)
@@ -218,6 +224,7 @@ namespace NestOfNET.Engine
         private bool StartCore(ScopeConfig scope, string requestedMode, string endpointOverride, bool pauseOldApps, EngineSettings settings)
         {
             Stop(false, settings);
+            SystemAccess.KillStaleCable();
             Scope = scope;
             Scope.Validate();
 

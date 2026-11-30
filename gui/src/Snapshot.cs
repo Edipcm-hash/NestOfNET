@@ -127,6 +127,11 @@ namespace NestOfNET
         public bool AutoMode = true;
         public bool AutoConnect = true;
         public bool AutoFallback = true;
+        public bool KillSwitch = true;
+        public bool LeakArmed;
+        public int LeakRules;
+        public bool ServiceInstalled;
+        public bool ServiceRunning;
         public EndpointInfo Endpoint;
         public int FragPort;
         public TunInfo Tun = new TunInfo();
@@ -299,6 +304,19 @@ namespace NestOfNET
             {
                 snapshot.AutoConnect = engine.GetBool("autoConnect", true);
                 snapshot.AutoFallback = engine.GetBool("autoFallback", true);
+                snapshot.KillSwitch = engine.GetBool("killSwitch", true);
+            }
+            JsonObject leak = json.GetObject("leakGuard");
+            if (leak != null)
+            {
+                snapshot.LeakArmed = leak.GetBool("armed", false);
+                snapshot.LeakRules = leak.GetInt("rules", 0);
+            }
+            JsonObject service = json.GetObject("service");
+            if (service != null)
+            {
+                snapshot.ServiceInstalled = service.GetBool("installed", false);
+                snapshot.ServiceRunning = service.GetBool("running", false);
             }
             return snapshot;
         }

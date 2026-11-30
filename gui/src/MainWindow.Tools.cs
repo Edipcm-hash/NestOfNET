@@ -155,16 +155,236 @@ namespace NestOfNET
             }
         }
 
-        private async void SaveEngineToggle(bool autoConnect, bool autoFallback)
+        private void RefreshHistory()
+        {
+            if (_renderMode)
+            {
+                _detailHistory.Text = "↓ 2.4 GB · ↑ 318 MB";
+                return;
+            }
+            if (_engine == null || !_engine.HostOnline)
+            {
+                _detailHistory.Text = "—";
+                return;
+            }
+            try
+            {
+                JsonObject stats = _engine.Stats();
+                if (stats == null) { _detailHistory.Text = "—"; return; }
+                long rx = stats.GetLong("todayRx", 0);
+                long tx = stats.GetLong("todayTx", 0);
+                foreach (object item in stats.GetArray("history"))
+                {
+                    JsonObject row = item as JsonObject;
+                    if (row == null) continue;
+                    rx += row.GetLong("rx", 0);
+                    tx += row.GetLong("tx", 0);
+                }
+                _detailHistory.Text = "↓ " + Fmt.Bytes(rx) + " · ↑ " + Fmt.Bytes(tx);
+            }
+            catch { _detailHistory.Text = "—"; }
+        }
+
+        private void RefreshProfilesUi()
+        {
+            if (_renderMode)
+            {
+                FillDemoProfiles();
+                return;
+            }
+            try
+            {
+                _profilesJson = _engine == null || !_engine.HostOnline ? null : _engine.Profiles();
+            }
+            catch { _profilesJson = null; }
+            if (_profilesJson == null)
+            {
+                _profileList.Children.Clear();
+                _profileList.Children.Add(ProfileText("Motor çevrimdışı; profiller bağlanınca yüklenir.", true));
+                return;
+            }
+            _profileList.Children.Clear();
+            string active = _profilesJson.GetString("active", "");
+            string ssid = _profilesJson.GetString("ssid", "");
+            _profileSsidBox.Text = ssid;
+            _profileAutoInfo.Text = string.IsNullOrEmpty(ssid)
+                ? "Wi-Fi SSID bulunamadı; kablolu ağda otomatik geçiş için saat aralığı kullan."
+                : "Geçerli ağ: " + ssid + " · aktif profil: " + active;
+            foreach (object item in _profilesJson.GetArray("profiles"))
+            {
+                JsonObject row = item as JsonObject;
+                if (row == null) continue;
+                if (string.Equals(row.GetString("id", ""), active, StringComparison.OrdinalIgnoreCase))
+                {
+                    _profileStartBox.Text = row.GetString("start", "");
+                    _profileEndBox.Text = row.GetString("end", "");
+                    if (row.GetStrings("ssids").Count > 0) _profileSsidBox.Text = row.GetStrings("ssids")[0];
+                    break;
+                }
+            }
+            foreach (object item in _profilesJson.GetArray("profiles"))
+            {
+                JsonObject row = item as JsonObject;
+                if (row == null) continue;
+                _profileList.Children.Add(ProfileRow(row, active));
+            }
+        }
+
+        private void FillDemoProfiles()
+        {
+            _profileList.Children.Clear();
+            _profileList.Children.Add(ProfileText("Ev · varsayılan kapsam", false));
+            _profileList.Children.Add(ProfileText("İş · tarayıcı + Discord", false));
+            _profileList.Children.Add(ProfileText("Oyun · yalnız Discord", false));
+            _profileSsidBox.Text = "EvWifi";
+            _profileStartBox.Text = "09:00";
+            _profileEndBox.Text = "18:00";
+            _profileAutoInfo.Text = "Geçerli ağ: EvWifi · aktif profil: varsayılan";
+        }
+
+        private TextBlock ProfileText(string text, bool faint)
+        {
+            return new TextBlock
+            {
+                Text = text,
+                FontSize = 11,
+                Margin = new Thickness(0, 4, 0, 4),
+                Foreground = (Brush)FindResource(faint ? "TextFaintBrush" : "TextBrush")
+            };
+        }
+
+        private Border ProfileRow(JsonObject row, string active)
+        {
+            string id = row.GetString("id", "");
+            string name = row.GetString("name", id);
+            string summary = row.GetString("summary", "");
+            bool isActive = string.Equals(id, active, StringComparison.OrdinalIgnoreCase);
+            var border = new Border
+            {
+                Style = (Style)FindResource("FlatCard"),
+                Padding = new Thickness(12, 10, 12, 10),
+                Margin = new Thickness(0, 0, 0, 7),
+                BorderBrush = isActive ? (Brush)FindResource("MintBrush") : (Brush)FindResource("CardBorderBrush")
+            };
+            var grid = new Grid();
+            grid.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(1, GridUnitType.Star) });
+            grid.ColumnDefinitions.Add(new ColumnDefinition { Width = GridLength.Auto });
+            var text = new StackPanel();
+            text.Children.Add(new TextBlock
+            {
+                Text = name + (isActive ? "  ·  AKTİF" : ""),
+                FontSize = 12,
+                FontWeight = FontWeights.SemiBold,
+                Foreground = (Brush)FindResource("TextBrush")
+            });
+            text.Children.Add(new TextBlock
+            {
+                Text = summary,
+                FontSize = 9.5,
+                Margin = new Thickness(0, 3, 0, 0),
+                Foreground = (Brush)FindResource("TextFaintBrush")
+            });
+            grid.Children.Add(text);
+            var actions = new StackPanel { Orientation = Orientation.Horizontal, VerticalAlignment = VerticalAlignment.Center };
+            if (!isActive)
+            {
+                var select = new Button
+                {
+                    Content = "Geç",
+                    Style = (Style)FindResource("GhostButton"),
+                    Height = 26,
+                    Padding = new Thickness(10, 2, 10, 2),
+                    Margin = new Thickness(0, 0, 6, 0)
+                };
+                string captured = id;
+                select.Click += delegate { SetProfile(captured); };
+                actions.Children.Add(select);
+            }
+            if (id != "default")
+            {
+                var delete = new Button
+                {
+                    Content = "Sil",
+                    Style = (Style)FindResource("GhostButton"),
+                    Height = 26,
+                    Padding = new Thickness(10, 2, 10, 2)
+                };
+                string captured = id;
+                delete.Click += delegate { DeleteProfile(captured); };
+                actions.Children.Add(delete);
+            }
+            Grid.SetColumn(actions, 1);
+            grid.Children.Add(actions);
+            border.Child = grid;
+            return border;
+        }
+
+        private async void SetProfile(string id)
+        {
+            if (_engine == null || !_engine.HostOnline) return;
+            var extra = new JsonObject();
+            extra["id"] = id;
+            JsonObject result = await Task.Run(delegate { return _engine.Command("set-profile", extra); });
+            if (result == null || !result.GetBool("ok", false)) ShowToast("Profil değiştirilemedi", false);
+            RefreshProfilesUi();
+        }
+
+        private async void SaveCurrentProfile()
+        {
+            string name = _profileNameBox == null ? "" : _profileNameBox.Text.Trim();
+            if (name.Length == 0) { ShowToast("Profil adı gerekli", false); return; }
+            if (_engine == null || !_engine.HostOnline) { ShowToast("Motor çevrimdışı", false); return; }
+            var extra = new JsonObject();
+            extra["name"] = name;
+            JsonObject result = await Task.Run(delegate { return _engine.Command("save-profile", extra); });
+            if (result != null && result.GetBool("ok", false))
+            {
+                _profileNameBox.Text = "";
+                ShowToast("Profil kaydedildi", true);
+                RefreshProfilesUi();
+            }
+            else ShowToast("Profil kaydedilemedi", false);
+        }
+
+        private async void DeleteProfile(string id)
+        {
+            if (MessageBox.Show("Bu profil silinsin mi?", "NestOfNET", MessageBoxButton.YesNo, MessageBoxImage.Question) != MessageBoxResult.Yes) return;
+            if (_engine == null || !_engine.HostOnline) return;
+            var extra = new JsonObject();
+            extra["id"] = id;
+            JsonObject result = await Task.Run(delegate { return _engine.Command("delete-profile", extra); });
+            if (result != null && result.GetBool("ok", false)) { ShowToast("Profil silindi", true); RefreshProfilesUi(); }
+            else ShowToast("Profil silinemedi", false);
+        }
+
+        private async void SetProfileAuto()
+        {
+            if (_profilesJson == null || _engine == null || !_engine.HostOnline) return;
+            string ssid = _profileSsidBox.Text.Trim();
+            string active = _profilesJson.GetString("active", "");
+            if (ssid.Length == 0 || active.Length == 0) { ShowToast("SSID ve aktif profil gerekli", false); return; }
+            var extra = new JsonObject();
+            extra["id"] = active;
+            extra["ssids"] = new object[] { ssid };
+            extra["start"] = _profileStartBox.Text.Trim();
+            extra["end"] = _profileEndBox.Text.Trim();
+            JsonObject result = await Task.Run(delegate { return _engine.Command("set-profile-auto", extra); });
+            if (result != null && result.GetBool("ok", false)) { ShowToast("Otomatik geçiş kaydedildi", true); RefreshProfilesUi(); }
+            else ShowToast("Otomatik geçiş kaydedilemedi", false);
+        }
+
+        private async void SaveEngineToggle(bool autoConnect, bool autoFallback, bool killSwitch)
         {
             if (_suppress) return;
             _settings.AutoConnect = autoConnect;
             _settings.AutoFallback = autoFallback;
+            _settings.KillSwitch = killSwitch;
             _settings.Save();
             if (_engine == null || !_engine.HostOnline) return;
             var extra = new JsonObject();
             extra["autoConnect"] = autoConnect;
             extra["autoFallback"] = autoFallback;
+            extra["killSwitch"] = killSwitch;
             await Task.Run(delegate { return _engine.Command("set-settings", extra); });
         }
 

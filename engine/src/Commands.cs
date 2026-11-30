@@ -87,7 +87,8 @@ namespace NestOfNET.Engine
 
         private static int DryRun(ScopeConfig scope, CliOptions options)
         {
-            string singBox = File.Exists(Paths.CableExePath) ? Paths.CableExePath : SystemAccess.FindCableSource();
+            string singBox = SystemAccess.FindCableSource();
+            if (string.IsNullOrEmpty(singBox)) singBox = Paths.CableExePath;
             if (string.IsNullOrEmpty(singBox))
             {
                 Console.Error.WriteLine("Cable Engine bulunamadı; dry-run için motor ikilisi gerekli.");
@@ -154,6 +155,8 @@ namespace NestOfNET.Engine
         private static int EnsureInstalled()
         {
             SystemAccess.EnsureDataDirectory();
+            StopRunningHost();
+            SystemAccess.StopService();
             Progress.Stage("ikili", "Motor ikilileri hazırlanıyor");
             string detail;
             if (!SystemAccess.EnsureCable(out detail))
@@ -162,13 +165,23 @@ namespace NestOfNET.Engine
                 return 5;
             }
             CopyEngineToDataDir();
-            Progress.Stage("görev", "Zamanlanmış görevler yazılıyor");
-            if (!SystemAccess.CreateHostTask())
+            Progress.Stage("servis", "Windows servisi kuruluyor");
+            bool service = SystemAccess.InstallService();
+            if (!service)
             {
-                Console.Error.WriteLine("NestOfNETHost görevi oluşturulamadı.");
-                return 3;
+                Progress.Stage("görev", "Servis kurulamadı; görev yedeğine geçiliyor");
+                if (!SystemAccess.CreateHostTask())
+                {
+                    Console.Error.WriteLine("NestOfNETHost görevi oluşturulamadı.");
+                    return 3;
+                }
+                SystemAccess.CreateGuardTask();
             }
-            SystemAccess.CreateGuardTask();
+            else
+            {
+                SystemAccess.DeleteTask(AppInfo.TaskHost);
+                SystemAccess.DeleteTask(AppInfo.TaskGuard);
+            }
             SystemAccess.AddFirewallRules();
 
             EngineSettings settings = EngineSettings.Load();
@@ -222,6 +235,13 @@ namespace NestOfNET.Engine
         {
             ControlClient existing = ControlClient.Discover();
             if (existing != null) return existing;
+
+            if (SystemAccess.ServiceExists())
+            {
+                SystemAccess.StartService();
+                ControlClient serviceClient = ControlClient.Wait(12000);
+                if (serviceClient != null) return serviceClient;
+            }
 
             string engine = Path.Combine(Paths.DataDir, AppInfo.EngineFile);
             if (!File.Exists(engine)) engine = SystemAccess.EnginePath();
@@ -430,6 +450,8 @@ namespace NestOfNET.Engine
             }
             KillHostProcess();
             StopLocalRuntime();
+            SystemAccess.StopService();
+            SystemAccess.DeleteService();
             List<string> notes;
             SystemAccess.RestoreOldApps(settings.PausedApps, out notes);
             SystemAccess.DeleteTask(AppInfo.TaskHost);
@@ -479,6 +501,25 @@ namespace NestOfNET.Engine
                 }
             }
             catch { }
+        }
+
+        private static void StopRunningHost()
+        {
+            ControlClient client = ControlClient.Discover();
+            if (client != null)
+            {
+                try { client.Command("shutdown"); } catch { }
+                client.Dispose();
+                var watch = Stopwatch.StartNew();
+                while (watch.ElapsedMilliseconds < 8000)
+                {
+                    ControlClient probe = ControlClient.Discover();
+                    if (probe == null) break;
+                    probe.Dispose();
+                    Thread.Sleep(250);
+                }
+            }
+            KillHostProcess();
         }
 
         public static int Detect(CliOptions options)
@@ -588,13 +629,105 @@ namespace NestOfNET.Engine
             if (!alive)
             {
                 Log.Init(Paths.GuardLogPath, "NestOfNET guard", false);
-                Log.Warn("Motor yanıt vermiyor; görev yeniden başlatılıyor");
+                Log.Warn("Motor yanıt vermiyor; servis yeniden başlatılıyor");
+                if (SystemAccess.ServiceExists())
+                {
+                    SystemAccess.StartService();
+                    return 0;
+                }
                 if (!SystemAccess.TaskExists(AppInfo.TaskHost))
                 {
                     Log.Warn("NestOfNETHost görevi yok; kurulum gerekli");
                     return 9;
                 }
                 SystemAccess.RunTask(AppInfo.TaskHost);
+            }
+            return 0;
+        }
+
+        public static int InstallService(CliOptions options)
+        {
+            SystemAccess.EnsureDataDirectory();
+            StopRunningHost();
+            SystemAccess.StopService();
+            string detail;
+            if (!SystemAccess.EnsureCable(out detail))
+            {
+                Console.Error.WriteLine("Cable Engine hazırlanamadı: " + detail);
+                return 5;
+            }
+            CopyEngineToDataDir();
+            StopRunningHost();
+            bool ok = SystemAccess.InstallService() && SystemAccess.StartService();
+            SystemAccess.DeleteTask(AppInfo.TaskHost);
+            SystemAccess.DeleteTask(AppInfo.TaskGuard);
+            EngineSettings settings = EngineSettings.Load();
+            settings.Installed = true;
+            if (settings.InstalledAt == 0) settings.InstalledAt = Util.UnixNow();
+            settings.Save();
+            if (options.Json)
+                Console.WriteLine(Json.Serialize(new JsonObject().Add("ok", ok).Add("service", AppInfo.ServiceName), true));
+            else
+                Console.WriteLine(ok ? "NestOfNET servisi kuruldu ve başlatıldı." : "Servis kurulamadı.");
+            return ok ? 0 : 3;
+        }
+
+        public static int UninstallService(CliOptions options)
+        {
+            bool ok = SystemAccess.DeleteService();
+            SystemAccess.DeleteTask(AppInfo.TaskHost);
+            SystemAccess.DeleteTask(AppInfo.TaskGuard);
+            if (options.Json) Console.WriteLine(Json.Serialize(new JsonObject().Add("ok", ok), true));
+            else Console.WriteLine(ok ? "NestOfNET servisi kaldırıldı." : "Servis kaldırılamadı.");
+            return ok ? 0 : 3;
+        }
+
+        public static int ServiceStatus(CliOptions options)
+        {
+            bool exists = SystemAccess.ServiceExists();
+            bool running = SystemAccess.ServiceRunning();
+            if (options.Json)
+            {
+                Console.WriteLine(Json.Serialize(new JsonObject()
+                    .Add("name", AppInfo.ServiceName)
+                    .Add("installed", exists)
+                    .Add("running", running), true));
+            }
+            else
+            {
+                Console.WriteLine("Servis    : " + AppInfo.ServiceName);
+                Console.WriteLine("Kurulu    : " + (exists ? "evet" : "hayır"));
+                Console.WriteLine("Çalışıyor : " + (running ? "evet" : "hayır"));
+            }
+            return 0;
+        }
+
+        public static int LeakArm(CliOptions options)
+        {
+            string detail;
+            bool ok = LeakGuard.Arm(ScopeConfig.Load(), out detail);
+            if (options.Json) Console.WriteLine(Json.Serialize(new JsonObject().Add("ok", ok).Add("detail", detail).Add("leakGuard", LeakGuard.Status()), true));
+            else Console.WriteLine(ok ? "Kill switch etkin: " + detail : "Kill switch kurulamadı: " + detail);
+            return ok ? 0 : 7;
+        }
+
+        public static int LeakDisarm(CliOptions options)
+        {
+            string detail;
+            bool ok = LeakGuard.Disarm(out detail);
+            if (options.Json) Console.WriteLine(Json.Serialize(new JsonObject().Add("ok", ok).Add("detail", detail), true));
+            else Console.WriteLine(ok ? "Kill switch kapatıldı." : "Kill switch kapatılamadı: " + detail);
+            return ok ? 0 : 7;
+        }
+
+        public static int LeakStatus(CliOptions options)
+        {
+            JsonObject status = LeakGuard.Status();
+            if (options.Json) Console.WriteLine(Json.Serialize(status, true));
+            else
+            {
+                Console.WriteLine("Kill switch: " + (status.GetBool("armed", false) ? "ETKİN" : "kapalı"));
+                Console.WriteLine("Kural      : " + status.GetInt("rules", 0));
             }
             return 0;
         }

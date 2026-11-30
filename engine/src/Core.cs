@@ -13,7 +13,7 @@ namespace NestOfNET.Engine
     internal static class AppInfo
     {
         public const string Product = "NestOfNET";
-        public const string Version = "1.0.0";
+        public const string Version = "2.0.0";
         public const string EngineFile = "NestOfNET.Engine.exe";
         public const string GuiFile = "NestOfNET.exe";
         public const string Tagline = "Tek yuva, tüm bağlantılar";
@@ -23,6 +23,7 @@ namespace NestOfNET.Engine
         public const string TunName = "NestOfNET";
         public const string TaskHost = "NestOfNETHost";
         public const string TaskGuard = "NestOfNETGuard";
+        public const string ServiceName = "NestOfNET";
         public const string FirewallPrefix = "NestOfNET";
     }
 
@@ -84,6 +85,9 @@ namespace NestOfNET.Engine
         public static string StatePath { get { return Path.Combine(DataDir, "state.json"); } }
         public static string TokenPath { get { return Path.Combine(DataDir, "control.token"); } }
         public static string StatsPath { get { return Path.Combine(DataDir, "stats.json"); } }
+        public static string LeakGuardPath { get { return Path.Combine(DataDir, "leak-guard.json"); } }
+        public static string ProfilesPath { get { return Path.Combine(DataDir, "profiles.json"); } }
+        public static string EndpointsPath { get { return Path.Combine(DataDir, "endpoints.json"); } }
         public static string ConfigPath { get { return Path.Combine(DataDir, "config.json"); } }
         public static string ProbeDir { get { return Path.Combine(DataDir, "probe"); } }
         public static string HostLogPath { get { return Path.Combine(DataDir, "host.log"); } }
@@ -95,6 +99,8 @@ namespace NestOfNET.Engine
         public static string WintunPath { get { return Path.Combine(DataDir, "wintun.dll"); } }
         /// <summary>The Cable Engine host binary, deployed next to wintun.dll.</summary>
         public static string CableExePath { get { return Path.Combine(DataDir, "cable.exe"); } }
+        public static string CableCachePath { get { return Path.Combine(EngineCacheDir, "cable.exe"); } }
+        public static string WintunCachePath { get { return Path.Combine(EngineCacheDir, "wintun.dll"); } }
         public static string HostPidPath { get { return Path.Combine(DataDir, "host.pid"); } }
         public static string StatsLockPath { get { return Path.Combine(DataDir, "stats.lock"); } }
 
@@ -587,4 +593,5 @@ namespace NestOfNET.Engine
         }
     }
 }
+
 

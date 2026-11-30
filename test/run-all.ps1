@@ -50,6 +50,21 @@ if (-not $SkipBuild) {
 
 Check 'motor ikilisi var' (Test-Path -LiteralPath $engine)
 Check 'arayuz ikilisi var' (Test-Path -LiteralPath $gui)
+Check 'cable motoru var' (Test-Path -LiteralPath (Join-Path $dist 'cable.exe'))
+Check 'wintun var' (Test-Path -LiteralPath (Join-Path $dist 'wintun.dll'))
+
+$version = Run-Engine @('--version')
+Check 'surum 2.0.0' ($version.Code -eq 0 -and $version.Output -match '2\.0\.0') $version.Output.Trim()
+
+$service = Run-Engine @('--service-status', '--json')
+$serviceJson = $null
+try { $serviceJson = $service.Output | ConvertFrom-Json } catch { }
+Check 'servis durumu JSON' ($service.Code -eq 0 -and $null -ne $serviceJson -and $null -ne $serviceJson.PSObject.Properties['installed']) $service.Output.Trim()
+
+$leak = Run-Engine @('--leak-status', '--json')
+$leakJson = $null
+try { $leakJson = $leak.Output | ConvertFrom-Json } catch { }
+Check 'kill switch durumu JSON' ($leak.Code -eq 0 -and $null -ne $leakJson -and $null -ne $leakJson.PSObject.Properties['armed']) $leak.Output.Trim()
 
 $result = Run-Engine @('--selftest')
 Check 'motor selftest 72/72' ($result.Code -eq 0 -and $result.Output -match '72/72') $result.Output.Trim()
@@ -108,7 +123,7 @@ Check 'motor C# kaynaklari' ($files.Count -ge 15) ("" + $files.Count)
 Check 'PowerShell motoru yok' ((Get-ChildItem -LiteralPath (Join-Path $root 'engine') -Filter '*.ps1' -Recurse -ErrorAction SilentlyContinue).Count -eq 0) ''
 
 $docs = Join-Path $root 'docs'
-foreach ($name in @('ui-dashboard.png', 'ui-scope.png', 'ui-network.png', 'ui-logs.png', 'ui-settings.png')) {
+foreach ($name in @('ui-dashboard.png', 'ui-scope.png', 'ui-network.png', 'ui-logs.png', 'ui-settings.png', 'ui-profiles.png')) {
     $path = Join-Path $docs $name
     Check ("ekran goruntusu " + $name) ((Test-Path -LiteralPath $path) -and ((Get-Item -LiteralPath $path).Length -gt 10000)) ''
 }

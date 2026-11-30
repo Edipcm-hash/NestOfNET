@@ -102,9 +102,19 @@ namespace NestOfNET.Engine
             }
 
             string progId = GetUserChoice();
+            string command = GetProgIdCommand(progId);
+            if (IsLegacyCommand(command))
+            {
+                string userProg;
+                string userCommand;
+                if (GetInteractiveUserCommand(out userProg, out userCommand))
+                {
+                    progId = userProg;
+                    command = userCommand;
+                }
+            }
             if (!string.IsNullOrEmpty(progId))
             {
-                string command = GetProgIdCommand(progId);
                 if (!string.IsNullOrEmpty(command))
                 {
                     if (IsUnsupportedHandler(command))
@@ -144,9 +154,33 @@ namespace NestOfNET.Engine
             return failure;
         }
 
-        public static List<BrowserCandidate> Installed()
+        /// <summary>
+        /// A service runs as SYSTEM, so the interactive user's HKCU URL association can look
+        /// like Internet Explorer. Prefer a real installed browser instead of leaking the
+        /// scope to IE. The GUI still sends the exact default browser when it is open.
+        /// </summary>
+        public static BrowserInfo PreferredInstalled()
         {
-            var result = new List<BrowserCandidate>();
+            List<BrowserCandidate> candidates = Installed();
+            string[] order = new string[] { "brave", "chrome", "edge", "firefox", "chromium", "opera", "vivaldi" };
+            foreach (string familyId in order)
+            {
+                BrowserCandidate candidate = candidates.Find(delegate(BrowserCandidate c)
+                {
+                    return string.Equals(c.Family, familyId, StringComparison.OrdinalIgnoreCase);
+                });
+                if (candidate != null)
+                {
+                    BrowserInfo info = Build(candidate.Exe, "", "installed-fallback", null);
+                    info.Candidates = candidates;
+                    return info;
+                }
+            }
+            return null;
+        }
+
+        public static List<BrowserCandidate> Installed()
+        {            var result = new List<BrowserCandidate>();
             var seen = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
             foreach (Family family in Families)
             {
@@ -248,6 +282,60 @@ namespace NestOfNET.Engine
                 if (lower.Contains("thorium")) return Families[8];
             }
             return new Family { Id = "other", Display = Path.GetFileNameWithoutExtension(exe), ExeName = image, Paths = new string[0], ProcessNames = new string[] { image } };
+        }
+
+        private static bool IsLegacyCommand(string command)
+        {
+            if (string.IsNullOrEmpty(command)) return true;
+            string lower = command.ToLowerInvariant();
+            return lower.Contains("iexplore.exe") || lower.Contains("internet explorer");
+        }
+
+        /// <summary>
+        /// SYSTEM has its own HKCU (systemprofile). Read the interactive users' UserChoice
+        /// hives so the service does not silently fall back to Internet Explorer.
+        /// </summary>
+        private static bool GetInteractiveUserCommand(out string progId, out string command)
+        {
+            progId = "";
+            command = "";
+            try
+            {
+                foreach (string sid in Registry.Users.GetSubKeyNames())
+                {
+                    if (string.IsNullOrEmpty(sid) || sid.StartsWith(".", StringComparison.Ordinal)) continue;
+                    foreach (string protocol in new string[] { "https", "http" })
+                    {
+                        try
+                        {
+                            using (RegistryKey choice = Registry.Users.OpenSubKey(
+                                sid + @"\Software\Microsoft\Windows\Shell\Associations\UrlAssociations\" +
+                                protocol + @"\UserChoice"))
+                            {
+                                if (choice == null) continue;
+                                string candidate = Convert.ToString(choice.GetValue("ProgId"), CultureInfo.InvariantCulture);
+                                if (string.IsNullOrEmpty(candidate)) continue;
+                                using (RegistryKey key = Registry.Users.OpenSubKey(
+                                    sid + @"\Software\Classes\" + candidate + @"\shell\open\command"))
+                                {
+                                    if (key == null) continue;
+                                    string value = Convert.ToString(key.GetValue(""), CultureInfo.InvariantCulture);
+                                    if (string.IsNullOrEmpty(value) || IsUnsupportedHandler(value) ||
+                                        IsLegacyCommand(value)) continue;
+                                    string exe = ExtractExe(value);
+                                    if (string.IsNullOrEmpty(exe) || !File.Exists(exe)) continue;
+                                    progId = candidate;
+                                    command = value;
+                                    return true;
+                                }
+                            }
+                        }
+                        catch { }
+                    }
+                }
+            }
+            catch { }
+            return false;
         }
 
         private static string GetUserChoice()

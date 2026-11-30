@@ -47,6 +47,7 @@ namespace NestOfNET.Engine
         public long Rx;
         public long Tx;
         public List<JsonObject> History = new List<JsonObject>();
+        public Dictionary<string, long[]> TopApps = new Dictionary<string, long[]>(StringComparer.OrdinalIgnoreCase);
     }
 
     internal sealed class Supervisor
@@ -109,6 +110,10 @@ namespace NestOfNET.Engine
         private int _restarts;
         private DateTime _restartWindowStart = DateTime.Now;
         private static Mutex _hostMutex;
+        private string _leakGuardDetail = "";
+        private ProfileBook _profiles;
+        private DateTime _lastProfileCheck = DateTime.MinValue;
+        private bool _serviceInstalled;
 
         public string ControlToken { get { return _token; } }
         public int ControlPort { get { return _controlPort; } }
@@ -125,7 +130,14 @@ namespace NestOfNET.Engine
             _bootMode = bootMode;
             _settings = EngineSettings.Load();
             _scope = ScopeConfig.Load();
-            _installed = _settings.Installed || (SystemAccess.TaskExists(AppInfo.TaskHost) && File.Exists(Paths.SingBoxPath));
+            _profiles = ProfileBook.Load(_scope);
+            if (_profiles.ActiveEntry != null)
+            {
+                _scope = _profiles.ActiveEntry.Scope;
+                _scope.Save();
+            }
+            _serviceInstalled = SystemAccess.ServiceExists();
+            _installed = _settings.Installed || _serviceInstalled;
             _runtime = new TunnelRuntime();
             _token = X25519.RandomHex(16);
             _desiredRunning = false;
@@ -156,15 +168,32 @@ namespace NestOfNET.Engine
             catch { }
         }
 
-        private void DetectBrowser()
+        private static bool IsLegacyBrowser(BrowserInfo browser)
         {
-            try
+            if (browser == null) return true;
+            string exe = (browser.Exe ?? "").ToLowerInvariant();
+            string name = (browser.Name ?? "").ToLowerInvariant();
+            return exe.Contains("iexplore.exe") || name.Contains("internet explorer");
+        }
+
+        private void DetectBrowser()
+        {            try
             {
                 _browser = BrowserDetector.Detect("", false);
+                if (_browser == null || !_browser.Ok || IsLegacyBrowser(_browser))
+                {
+                    BrowserInfo fallback = BrowserDetector.PreferredInstalled();
+                    if (fallback != null && fallback.Ok) _browser = fallback;
+                }
                 if (_browser != null && _browser.Ok)
                 {
                     _scope.ApplyBrowser(_browser);
                     _scope.Save();
+                    if (_profiles != null && _profiles.ActiveEntry != null)
+                    {
+                        _profiles.ActiveEntry.Scope = _scope;
+                        _profiles.Save();
+                    }
                     Log.Info("Varsayılan tarayıcı: " + _browser.Name + " (" + _browser.Exe + ")");
                 }
                 else
@@ -259,6 +288,14 @@ namespace NestOfNET.Engine
                     JsonObject entry = item as JsonObject;
                     if (entry != null) _stats.History.Add(entry);
                 }
+                foreach (object item in json.GetArray("topApps"))
+                {
+                    JsonObject entry = item as JsonObject;
+                    if (entry == null) continue;
+                    string name = entry.GetString("name", "");
+                    if (name.Length == 0) continue;
+                    _stats.TopApps[name] = new long[] { entry.GetLong("rx", 0), entry.GetLong("tx", 0) };
+                }
             }
             catch { }
         }
@@ -272,6 +309,16 @@ namespace NestOfNET.Engine
                 json["rx"] = _stats.Rx;
                 json["tx"] = _stats.Tx;
                 json["history"] = _stats.History;
+                var apps = new List<object>();
+                foreach (KeyValuePair<string, long[]> pair in _stats.TopApps)
+                {
+                    var entry = new JsonObject();
+                    entry["name"] = pair.Key;
+                    entry["rx"] = pair.Value[0];
+                    entry["tx"] = pair.Value[1];
+                    apps.Add(entry);
+                }
+                json["topApps"] = apps;
                 try { Json.WriteFile(Paths.StatsPath, json); } catch { }
             }
         }
@@ -292,6 +339,7 @@ namespace NestOfNET.Engine
             _stats.Date = today;
             _stats.Rx = 0;
             _stats.Tx = 0;
+            _stats.TopApps.Clear();
         }
 
         private void AddTraffic(long down, long up)
@@ -423,11 +471,40 @@ namespace NestOfNET.Engine
                 totals[0] += down;
                 totals[1] += up;
             }
+            lock (_statsLock)
+            {
+                long[] totals;
+                if (!_stats.TopApps.TryGetValue(name, out totals)) { totals = new long[2]; _stats.TopApps[name] = totals; }
+                totals[0] += down;
+                totals[1] += up;
+            }
+        }
+
+        public JsonObject StatsJson()
+        {
+            var json = new JsonObject();
+            lock (_statsLock)
+            {
+                json["date"] = _stats.Date;
+                json["todayRx"] = _stats.Rx;
+                json["todayTx"] = _stats.Tx;
+                json["history"] = _stats.History;
+                var apps = new List<object>();
+                foreach (KeyValuePair<string, long[]> pair in _stats.TopApps)
+                {
+                    var entry = new JsonObject();
+                    entry["name"] = pair.Key;
+                    entry["rx"] = pair.Value[0];
+                    entry["tx"] = pair.Value[1];
+                    apps.Add(entry);
+                }
+                json["topApps"] = apps;
+            }
+            return json;
         }
 
         public JsonObject TrafficJson()
-        {
-            var samples = new List<object>();
+        {            var samples = new List<object>();
             lock (_sync)
             {
                 foreach (TrafficSample sample in _traffic) samples.Add(sample.ToJson());
@@ -450,6 +527,19 @@ namespace NestOfNET.Engine
             {
                 Thread.Sleep(2000);
                 if (_shutdown) break;
+                if ((DateTime.Now - _lastProfileCheck).TotalSeconds >= 30 && !_commandActive)
+                {
+                    _lastProfileCheck = DateTime.Now;
+                    try
+                    {
+                        string autoId = _profiles == null ? "" : _profiles.Match(NetworkInfo.Ssid());
+                        if (!string.IsNullOrEmpty(autoId))
+                        {
+                            lock (_commandLock) { SwitchProfile(autoId, true); }
+                        }
+                    }
+                    catch { }
+                }
                 if (_runtime != null && _runtime.Running)
                 {
                     try
@@ -465,6 +555,7 @@ namespace NestOfNET.Engine
                             _internetOk = true;
                             _internetMs = ms;
                             _dnsMs = Math.Max(1, ms / 2);
+                            if (LeakGuard.IsArmed) DisarmLeakGuard();
                             lock (_sync)
                             {
                                 _latencySamples.Add(ms);
@@ -513,9 +604,26 @@ namespace NestOfNET.Engine
             catch { }
         }
 
-        private void ResetConnectionMetrics()
+        private void ArmLeakGuard()
         {
-            _publicIp = "";
+            if (!_settings.KillSwitch) return;
+            string detail;
+            bool ok = LeakGuard.Arm(_scope, out detail);
+            _leakGuardDetail = detail;
+            if (ok) AddEvent("kill", "Kill switch etkin: " + detail);
+            else if (!string.IsNullOrEmpty(detail)) Log.Warn("Kill switch: " + detail);
+        }
+
+        private void DisarmLeakGuard()
+        {
+            if (!LeakGuard.IsArmed) { _leakGuardDetail = "kapalı"; return; }
+            string detail;
+            LeakGuard.Disarm(out detail);
+            _leakGuardDetail = "kapalı";
+        }
+
+        private void ResetConnectionMetrics()
+        {            _publicIp = "";
             _provider = null;
             _internetOk = false;
             _internetMs = -1;
@@ -596,6 +704,7 @@ namespace NestOfNET.Engine
                 _lastHealStatus = "repaired";
                 Log.Warn("Tünel süreçleri düştü; onarılıyor (#" + _restarts + ")");
                 AddEvent("heal", "Tünel süreçleri düştü, yeniden başlatıldı");
+                ArmLeakGuard();
                 try
                 {
                     _runtime.EnsureFrag();
@@ -730,9 +839,17 @@ namespace NestOfNET.Engine
             host["controlPort"] = _controlPort;
             json["host"] = host;
 
+            var service = new JsonObject();
+            service["name"] = AppInfo.ServiceName;
+            service["installed"] = _serviceInstalled;
+            service["running"] = _serviceInstalled;
+            json["service"] = service;
             var tasks = new List<object>();
-            tasks.Add(TaskJson(AppInfo.TaskHost, "Running"));
-            tasks.Add(TaskJson(AppInfo.TaskGuard, "Ready"));
+            if (!_serviceInstalled)
+            {
+                tasks.Add(TaskJson(AppInfo.TaskHost, "Running"));
+                tasks.Add(TaskJson(AppInfo.TaskGuard, "Ready"));
+            }
             json["tasks"] = tasks;
 
             var paused = new List<object>();
@@ -770,8 +887,11 @@ namespace NestOfNET.Engine
             var engineSettings = new JsonObject();
             engineSettings["autoConnect"] = _settings.AutoConnect;
             engineSettings["autoFallback"] = _settings.AutoFallback;
+            engineSettings["killSwitch"] = _settings.KillSwitch;
             engineSettings["fragMode"] = _settings.FragMode;
             json["engine"] = engineSettings;
+            json["leakGuard"] = LeakGuard.Status();
+            json["endpoints"] = EndpointCache.SnapshotJson();
             json["updatedAt"] = Util.Now();
             return json;
         }
@@ -779,6 +899,32 @@ namespace NestOfNET.Engine
         public JsonObject ScopeJson()
         {
             return _scope == null ? ScopeConfig.Default().ToJson() : _scope.ToJson();
+        }
+
+        public JsonObject ProfilesJson()
+        {
+            return _profiles == null ? new JsonObject() : _profiles.ToJson();
+        }
+
+        public bool SwitchProfile(string id, bool restart)
+        {
+            if (_profiles == null) return false;
+            ProfileEntry entry = _profiles.Find(id);
+            if (entry == null) return false;
+            _profiles.Active = entry.Id;
+            _scope = entry.Scope;
+            _scope.Save();
+            _profiles.Save();
+            AddEvent("profile", "Profil: " + entry.Name);
+            if (restart && _runtime != null && _runtime.Running)
+            {
+                _runtime.Stop(false, _settings);
+                ArmLeakGuard();
+                bool ok = _runtime.Start(_scope, _scope.Mode, "", false, _settings);
+                _desiredRunning = ok;
+                if (ok) DisarmLeakGuard();
+            }
+            return true;
         }
 
         private JsonObject TaskJson(string name, string state)
@@ -823,12 +969,13 @@ namespace NestOfNET.Engine
                         _installed = true;
                         _settings.Installed = true;
                         DetectBrowser();
+                        ArmLeakGuard();
                         ResetConnectionMetrics();
                         bool ok = _runtime.Start(_scope, _scope.Mode, request.GetString("endpoint", ""), true, _settings);
                         _desiredRunning = ok;
                         _settings.LastMode = _runtime.EffectiveMode;
                         _settings.Save();
-                        if (ok) { RefreshIdentity(); AddEvent("connect", "Bağlandı · " + _runtime.EffectiveMode.ToUpperInvariant()); }
+                        if (ok) { DisarmLeakGuard(); RefreshIdentity(); AddEvent("connect", "Bağlandı · " + _runtime.EffectiveMode.ToUpperInvariant()); }
                         else AddEvent("error", _runtime.LastError);
                         response["ok"] = ok;
                         response["message"] = ok ? "Bağlandı" : _runtime.LastError;
@@ -836,6 +983,7 @@ namespace NestOfNET.Engine
                     else if (action == "disconnect")
                     {
                         _runtime.Stop(true, _settings);
+                        DisarmLeakGuard();
                         _desiredRunning = false;
                         _settings.Save();
                         AddEvent("disconnect", "Bağlantı kesildi");
@@ -850,10 +998,11 @@ namespace NestOfNET.Engine
                         bool wasRunning = _runtime.Running;
                         string mode = _runtime.Running ? _runtime.EffectiveMode : _scope.Mode;
                         _runtime.Stop(false, _settings);
+                        ArmLeakGuard();
                         ResetConnectionMetrics();
                         bool ok = _runtime.Start(_scope, mode, "", false, _settings);
                         _desiredRunning = ok;
-                        if (ok) { RefreshIdentity(); AddEvent("heal", "Tünel onarıldı"); }
+                        if (ok) { DisarmLeakGuard(); RefreshIdentity(); AddEvent("heal", "Tünel onarıldı"); }
                         else AddEvent("error", "Onarım başarısız: " + _runtime.LastError);
                         response["ok"] = ok;
                         response["message"] = ok ? "Onarıldı" : _runtime.LastError;
@@ -861,10 +1010,11 @@ namespace NestOfNET.Engine
                     else if (action == "reconnect")
                     {
                         _runtime.Stop(false, _settings);
+                        ArmLeakGuard();
                         ResetConnectionMetrics();
                         bool ok = _runtime.Start(_scope, _scope.Mode, "", false, _settings);
                         _desiredRunning = ok;
-                        if (ok) { RefreshIdentity(); AddEvent("connect", "Yeniden bağlandı"); }
+                        if (ok) { DisarmLeakGuard(); RefreshIdentity(); AddEvent("connect", "Yeniden bağlandı"); }
                         response["ok"] = ok;
                         response["message"] = ok ? "Yeniden bağlandı" : _runtime.LastError;
                     }
@@ -879,7 +1029,7 @@ namespace NestOfNET.Engine
                             ResetConnectionMetrics();
                             bool ok = _runtime.Start(_scope, _scope.Mode, "", false, _settings);
                             _desiredRunning = ok;
-                            if (ok) RefreshIdentity();
+                            if (ok) { DisarmLeakGuard(); RefreshIdentity(); }
                             response["ok"] = ok;
                             response["message"] = ok ? "Mod değişti" : _runtime.LastError;
                         }
@@ -893,6 +1043,11 @@ namespace NestOfNET.Engine
                         _scope = incoming;
                         _scope.Validate();
                         _scope.Save();
+                        if (_profiles != null && _profiles.ActiveEntry != null)
+                        {
+                            _profiles.ActiveEntry.Scope = _scope;
+                            _profiles.Save();
+                        }
                         AddEvent("scope", "Kapsam güncellendi");
                         response["ok"] = true;
                         if (_runtime.Running)
@@ -900,10 +1055,60 @@ namespace NestOfNET.Engine
                             ResetConnectionMetrics();
                             bool ok = _runtime.Start(_scope, _runtime.EffectiveMode, "", false, _settings);
                             _desiredRunning = ok;
-                            if (ok) RefreshIdentity();
+                            if (ok) { DisarmLeakGuard(); RefreshIdentity(); }
                             response["ok"] = ok;
                             response["message"] = ok ? "Kapsam uygulandı" : _runtime.LastError;
                         }
+                    }
+                    else if (action == "set-profile")
+                    {
+                        string id = request.GetString("id", "");
+                        bool ok = SwitchProfile(id, true);
+                        response["ok"] = ok;
+                        response["message"] = ok ? "Profil değişti" : "Profil bulunamadı";
+                    }
+                    else if (action == "save-profile")
+                    {
+                        string name = request.GetString("name", "").Trim();
+                        if (name.Length == 0) throw new FormatException("profil adı boş");
+                        string id = "p" + Util.UnixNow().ToString(CultureInfo.InvariantCulture);
+                        var entry = new ProfileEntry();
+                        entry.Id = id;
+                        entry.Name = name;
+                        entry.Scope = ScopeConfig.FromJson(_scope.ToJson());
+                        entry.Scope.Validate();
+                        _profiles.Profiles.Add(entry);
+                        _profiles.Active = id;
+                        _profiles.Save();
+                        AddEvent("profile", "Profil kaydedildi: " + name);
+                        response["ok"] = true;
+                        response["id"] = id;
+                        response["message"] = "Profil kaydedildi";
+                    }
+                    else if (action == "delete-profile")
+                    {
+                        string id = request.GetString("id", "");
+                        if (id == "default") throw new FormatException("varsayılan profil silinemez");
+                        ProfileEntry entry = _profiles.Find(id);
+                        if (entry == null) throw new FormatException("profil yok");
+                        if (_profiles.Profiles.Count <= 1) throw new FormatException("son profil silinemez");
+                        if (_profiles.Active == id) SwitchProfile("default", true);
+                        _profiles.Profiles.Remove(entry);
+                        _profiles.Save();
+                        response["ok"] = true;
+                        response["message"] = "Profil silindi";
+                    }
+                    else if (action == "set-profile-auto")
+                    {
+                        string id = request.GetString("id", "");
+                        ProfileEntry entry = _profiles.Find(id);
+                        if (entry == null) throw new FormatException("profil yok");
+                        entry.Ssids = request.GetStrings("ssids");
+                        entry.Start = request.GetString("start", "");
+                        entry.End = request.GetString("end", "");
+                        _profiles.Save();
+                        response["ok"] = true;
+                        response["message"] = "Otomatik geçiş güncellendi";
                     }
                     else if (action == "test-endpoints")
                     {
@@ -932,7 +1137,7 @@ namespace NestOfNET.Engine
                         {
                             bool ok = _runtime.Start(_scope, _runtime.EffectiveMode, "", false, _settings);
                             _desiredRunning = ok;
-                            if (ok) RefreshIdentity();
+                            if (ok) { DisarmLeakGuard(); RefreshIdentity(); }
                         }
                     }
                     else if (action == "diagnose")
@@ -963,6 +1168,8 @@ namespace NestOfNET.Engine
                     {
                         _settings.AutoConnect = request.GetBool("autoConnect", _settings.AutoConnect);
                         _settings.AutoFallback = request.GetBool("autoFallback", _settings.AutoFallback);
+                        _settings.KillSwitch = request.GetBool("killSwitch", _settings.KillSwitch);
+                        if (!_settings.KillSwitch) DisarmLeakGuard();
                         _settings.Save();
                         response["ok"] = true;
                     }
@@ -1030,16 +1237,25 @@ namespace NestOfNET.Engine
                 Log.Info("Başlangıçta bağlanma açık; 6 saniye içinde bağlanılacak");
                 ThreadPool.QueueUserWorkItem(delegate
                 {
-                    Thread.Sleep(6000);
-                    if (_shutdown || _runtime.Running) return;
-                    lock (_commandLock)
+                    for (int attempt = 0; attempt < 3 && !_shutdown; attempt++)
                     {
+                        Thread.Sleep(attempt == 0 ? 6000 : 5000);
                         if (_shutdown || _runtime.Running) return;
-                        bool ok = _runtime.Start(_scope, _scope.Mode, "", true, _settings);
-                        _desiredRunning = ok;
-                        _settings.LastMode = _runtime.EffectiveMode;
-                        _settings.Save();
-                        AddEvent(ok ? "connect" : "error", ok ? "Başlangıçta bağlandı" : _runtime.LastError);
+                        bool ok;
+                        lock (_commandLock)
+                        {
+                            if (_shutdown || _runtime.Running) return;
+                            SystemAccess.KillStaleCable();
+                            ArmLeakGuard();
+                            ok = _runtime.Start(_scope, _scope.Mode, "", true, _settings);
+                            _desiredRunning = ok;
+                            _settings.LastMode = _runtime.EffectiveMode;
+                            _settings.Save();
+                            if (ok) DisarmLeakGuard();
+                            AddEvent(ok ? "connect" : "error",
+                                ok ? "Başlangıçta bağlandı" : _runtime.LastError);
+                        }
+                        if (ok) return;
                     }
                 });
             }
@@ -1065,6 +1281,7 @@ namespace NestOfNET.Engine
             }
 
             Log.Info("Motor kapatılıyor");
+            try { DisarmLeakGuard(); } catch { }
             try { _runtime.Stop(true, _settings); } catch { }
             _desiredRunning = false;
             _settings.Save();
@@ -1113,4 +1330,5 @@ namespace NestOfNET.Engine
         }
     }
 }
+
 

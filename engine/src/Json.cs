@@ -81,6 +81,14 @@ namespace NestOfNET.Engine
             catch { return fallback; }
         }
 
+        public double GetDouble(string key, double fallback)
+        {
+            object value = this[key];
+            if (value == null) return fallback;
+            try { return Convert.ToDouble(value, CultureInfo.InvariantCulture); }
+            catch { return fallback; }
+        }
+
         public bool GetBool(string key, bool fallback)
         {
             object value = this[key];

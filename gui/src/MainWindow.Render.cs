@@ -70,6 +70,7 @@ namespace NestOfNET
             ShowPage(string.IsNullOrEmpty(_options.RenderPage) ? "dashboard" : _options.RenderPage);
             if (_currentPage == "network") { if (_demo) FillDemoNetwork(); else RefreshNetworkUi(); }
             if (_currentPage == "logs") { if (_demo) FillDemoLogs(); else LoadLogs(); }
+            if (_currentPage == "dashboard") RefreshHistory();
 
             Dispatcher.BeginInvoke(new Action(delegate
             {

@@ -1,200 +1,148 @@
-# NestOfNET — with Cable Engine
-
-[![release](https://img.shields.io/github/v/release/Edipcm-hash/NestOfNET)](https://github.com/Edipcm-hash/NestOfNET/releases/latest) [![license](https://img.shields.io/github/license/Edipcm-hash/NestOfNET)](LICENSE)
-
-**[English](README.md)** | **Türkçe**
+# NestOfNET 2.0
 
 **Tek yuva, tüm bağlantılar.** WarpCord (Discord tüneli) ve NetCord (tarayıcı tüneli)
-tek uygulamada birleşti: Discord, varsayılan tarayıcı ve eklediğin uygulamalar aynı
+tek uygulamada birleşti. Discord, varsayılan tarayıcı ve eklediğin uygulamalar aynı
 tünelden geçer; geri kalan her şey normal hattında kalır.
 
 Windows 10/11 (64-bit), yönetici hakkı ve internet yeterli. **PowerShell motoru, Python
-ve .NET SDK gerekmez.** Motor C# ile yazılmış kalıcı bir gözcü süreçtir.
+ve .NET SDK gerekmez.** Veri düzlemi MIT lisanslı **Cable Engine**'dir; uygulama
+`cable.exe` ve `wintun.dll` dosyalarını kendi içinde taşır.
 
 ![Genel Bakış](docs/ui-dashboard.png)
 
-## Neden yeni bir uygulama?
+## v2.0'da yeni
 
-Eski iki uygulama aynı işi iki farklı yerde yapıyordu: WarpCord yalnızca Discord'u,
-NetCord yalnızca tarayıcıyı tünelliyordu; ikisi aynı anda çalışamıyordu. NestOfNET bunları
-tek kapsam modelinde birleştirir ve kontrol düzlemini baştan yazar:
-
-- **Tek tık, tek tünel** — Discord + tarayıcı + istediğin uygulamalar; çakışan görev yok.
-- **NestCore** — PowerShell yerine derlenmiş C# motor; 1 saniyelik canlı durum, süreç
-  gözcüsü, otomatik yeniden başlatma ve WARP→DPI yedekleme.
-- **Yeni arayüz** — eski terminal temaları değil: aurora renkleri, cam kartlar, çizilen
-  durum orbu, canlı trafik grafiği, komut paleti ve beş sayfa.
-- **Tek kurulum, tek veri** — `C:\ProgramData\NestOfNET`; WarpCord/NetCord verileri
-  okunur, bağlanırken görevleri duraklatılır, kesince geri açılır; hiçbiri silinmez.
+- **Windows servisi** — `NestOfNET` servisi SCM tarafından yönetilir; çökünce 5/15/30
+  saniyelik kademeli yeniden başlatma, açılışta otomatik başlatma. Görev Zamanlayıcı
+  yalnızca yedek yoldur.
+- **Kill switch** — tünel düşünce kapsamdaki uygulamaların yolu Windows Firewall ile
+  bloklanır; tünel sağlıklı olunca kurallar kaldırılır. Servis yeniden başlarken de
+  erken koruma uygulanır.
+- **Profiller** — adlandırılmış kapsam profilleri; Wi-Fi SSID'si ve saat aralığına göre
+  otomatik geçiş. Profil değişimi tüneli yeniden başlatır.
+- **Kalıcı trafik geçmişi** — günlük toplamlar ve uygulama bazlı toplamlar
+  `stats.json`'da tutulur; `/v1/stats` ile okunur.
+- **Uç hafızası** — ağ başına çalışan uçlar, EWMA gecikmesi ve başarı sayısı
+  `endpoints.json`'a yazılır; her bağlantıda yine canlı sınama yapılır.
+- **Tek dosya, sıfır indirme** — motor, `cable.exe` ve imzalı `wintun.dll` gömülüdür;
+  ilk kurulumda internetten ikili indirilmez.
+- **Arayüz** — Profiller sayfası, kill switch anahtarı, servis durumu, 7 günlük trafik
+  özeti ve güncellenmiş Türkçe/İngilizce metinler.
 
 ## Hızlı başlangıç
-**[English](README.md)** | **Türkçe**
 
-
-**Hazır ikili:** [NestOfNET.exe](https://github.com/Edipcm-hash/NestOfNET/releases/latest/download/NestOfNET.exe) · [tek dosyalık zip](https://github.com/Edipcm-hash/NestOfNET/releases/latest/download/NestOfNET-1.0.0-win64.zip)
-
+**Hazır ikili:** [NestOfNET.exe](https://github.com/Edipcm-hash/NestOfNET/releases/latest/download/NestOfNET.exe)
+· [tek dosyalık zip](https://github.com/Edipcm-hash/NestOfNET/releases/latest/download/NestOfNET-2.0.0-win64.zip)
 
 1. `dist\NestOfNET.exe` dosyasını aç (veya `NestOfNET.bat`).
-2. **Kur ve Bağlan**'a bas, UAC'ı onayla. Motor ikilileri hazırlar, ücretsiz WARP
-   cihazını kaydeder (veya eski kurulumdan devralır), uçları sınar ve çalışan modu seçer.
+2. **Kur ve Bağlan**'a bas, UAC'ı onayla. Servis kurulur, Cable Engine hazırlanır,
+   WARP hesabı yoksa ücretsiz cihaz kaydı yapılır, uçlar sınanır ve çalışan mod seçilir.
 3. Discord'u ve tarayıcı sekmelerini yenile (**Ctrl+F5**).
-4. Durdurmak için **Bağlantıyı Kes**. Kurulum yerinde kalır; tek tıkla geri açılır.
+4. Durdurmak için **Bağlantıyı Kes**. Servis ve veriler yerinde kalır.
+
+Yönetici olarak alternatif kurulum:
+
+```powershell
+powershell -ExecutionPolicy Bypass -File install.ps1
+```
 
 | Ne | Dosya |
 |---|---|
 | Arayüz + tek tık | `dist\NestOfNET.exe` |
 | Motor (konsol) | `dist\NestOfNET.Engine.exe` |
+| Cable Engine | `dist\cable.exe` |
+| TUN sürücüsü | `dist\wintun.dll` |
+| Kur / Kaldır | `install.ps1` / `uninstall.ps1` |
 | Durum / Onar / Kaldır | `durum.bat` / `onar.bat` / `kaldir.bat` |
-| Tarayıcı tespiti | `tespit.bat` |
 
 ## Arayüz
 
-| Kapsam | Ağ |
+| Kapsam | Profiller |
 |---|---|
-| ![Kapsam](docs/ui-scope.png) | ![Ağ](docs/ui-network.png) |
+| ![Kapsam](docs/ui-scope.png) | ![Profiller](docs/ui-profiles.png) |
 
-| Günlük | Ayarlar |
+| Ağ | Ayarlar |
 |---|---|
-| ![Günlük](docs/ui-logs.png) | ![Ayarlar](docs/ui-settings.png) |
+| ![Ağ](docs/ui-network.png) | ![Ayarlar](docs/ui-settings.png) |
 
 - **Genel Bakış** — durum orbu, tek düğme, gecikme/indirme/yükleme/çıkış IP, 60 saniyelik
-  trafik grafiği, sağlayıcı, kapsam özeti ve canlı olay zaman çizgisi.
-- **Kapsam** — Discord, varsayılan tarayıcı (gerçek simgesiyle) ve özel uygulamalar;
-  tek tek aç/kapat, dosyadan uygulama ekle, tarayıcıyı yeniden tespit et, tümünü tünelle.
-- **Ağ** — Otomatik/WARP/DPI modu, uç testi, TUN/DNS/parçalayıcı bilgileri, tanılama.
-- **Günlük** — Motor / Tünel / Parçalayıcı / Koruyucu sekmeleri, arama, kopyala, temizle.
-- **Ayarlar** — dil (Türkçe/English), açılışta bağlan, otomatik yedek motor, tepsi,
-  bildirimler, kısayol, veri klasörü, sayaç sıfırlama, tanı paketi, güncelleme denetimi.
+  trafik grafiği, 7 günlük özet, kapsam ve canlı olaylar.
+- **Kapsam** — Discord, varsayılan tarayıcı ve özel uygulamalar; tek tek aç/kapat.
+- **Profiller** — mevcut kapsamı profil olarak kaydet, profil seç, SSID + saat aralığı
+  ile otomatik geçiş.
+- **Ağ** — Otomatik/WARP/DPI, uç testi ve uç hafızası, TUN/DNS/parçalayıcı bilgileri.
+- **Günlük** — Motor / Tünel / Parçalayıcı / Koruyucu sekmeleri, arama, kopyala.
+- **Ayarlar** — dil, açılışta bağlan, otomatik yedek motor, kill switch, tepsi,
+  bildirimler, servis durumu, kısayol, tanı paketi, güncelleme denetimi.
 
-`Ctrl+K` komut paleti, `Ctrl+,` ayarlar, `F5` yenileme. Tepsi simgesi durum rengini taşır;
-pencere kapatılınca tepsiye iner (ayarlardan kapatılabilir).
+`Ctrl+K` komut paleti, `Ctrl+,` ayarlar, `F5` yenileme.
 
-## İki motor, tek kapsam
+## Modlar
 
 | Mod | Ne zaman | IP gizlenir | Kapsam |
 |---|---|---|---|
 | `warp` | Cloudflare WARP TLS taşıyorsa | Evet | Seçili süreçlerin TCP + UDP trafiği |
 | `dpi` | WARP engelliyse (Superonline vb.) | Hayır | Seçili süreçlerin TCP trafiği; TLS ClientHello parçalanır |
-| `auto` | Varsayılan | Duruma göre | Uçlar gerçekten TLS taşıyor mu diye ölçer, taşımıyorsa DPI'a düşer |
+| `auto` | Varsayılan | Duruma göre | Uçları sınar, taşımıyorsa DPI'a düşer |
 
-DPI modu TLS el sıkışmasını birden çok TLS kaydına böler (RFC 8446 izin verir); DPI
-`discord.com`u tek kayıtta göremez. Sürücü gerekmez, IP gizlenmez. QUIC (UDP/443) proxy'den
-geçemediği için reddedilir; tarayıcı otomatik TCP'ye düşer.
+DPI modu TLS el sıkışmasını iki TLS kaydına böler (RFC 8446 izin verir); DPI filtreleri
+tam SNI'yı göremez. DNS, tünel içinden DoH ile çözülür. DPI modu IP'yi gizlemez; gizlilik
+gerekiyorsa WARP modu kullanılmalıdır.
 
-WARP modunda motorun kendi gecikme/IP ölçümü de tünelden geçer: `diag-in` adlı loopback
-mixed inbound, tünel içi DoH ile çözümleme yapar; zehirli sistem DNS'i sağlıklı tüneli
-bozuk göstermez.
+## Servis ve veri
 
-## Motor (NestCore)
-
-```
-NestOfNET.Engine.exe --host
-  ├─ kontrol API 127.0.0.1:9098  (yalnız loopback, jetonlu)
-  ├─ sing-box 1.14.4             (TUN + WireGuard / frag)
-  ├─ parçalayıcı (aynı exe --frag)
-  ├─ 2 sn gözcü: süreç/TUN/DNS/API, yeniden başlatma, WARP→DPI yedekleme
-  ├─ Clash API: canlı trafik, süreç bazlı ilk 5
-  └─ state.json + events.jsonl + stats.json
-```
-
-| Eski uygulamalar | NestOfNET |
+| Yol | İçerik |
 |---|---|
-| PowerShell 5.1, her işlemde yeni süreç | derlenmiş C# motor, tek kalıcı host |
-| durum için `status.ps1` (~300–900 ms) | HTTP `/v1/status` (< 5 ms) |
-| her işlemde UAC | UAC yalnız kurulumda; sonrası host komutu |
-| 5 dakikalık zamanlanmış onarım | 2 saniyelik gözcü + 5 dakikalık guard |
-| `warp-frag.exe` kurulumda derlenir | parçalayıcı motorun içinde, derleme yok |
+| `C:\ProgramData\NestOfNET` | Tüm veri, motor, Cable Engine, wintun |
+| `NestOfNET` | Windows servisi (LocalSystem, otomatik) |
+| `C:\ProgramData\NestOfNET\config.json` | Motor ayarları |
+| `scope.json` / `profiles.json` | Kapsam ve profiller |
+| `leak-guard.json` / `endpoints.json` | Kill switch kuralları / uç hafızası |
+| `stats.json` / `events.jsonl` | Trafik geçmişi / olaylar |
+| `host.log`, `tunnel.log` | Günlükler |
+| `127.0.0.1:9098` | Yerel kontrol API'si (jetonlu) |
 
-Zamanlanmış görevler: `NestOfNETHost` (açılışta SYSTEM), `NestOfNETGuard` (5 dakikada bir).
-Görevler silinmeden önce WarpCord (`DiscordOnlyTunnel`, `WarpCordFrag`, `WarpCordHeal`) ve
-NetCord (`NetCordTunnel`, `NetCordFrag`, `NetCordHeal`) görevleri duraklatılır; kesme ve
-kaldırmada geri açılır. Eski veri klasörlerine dokunulmaz.
-
-Ayrıntılı sözleşme: [ARCHITECTURE.md](ARCHITECTURE.md).
-
-## Komut satırı
-
-```bat
-NestOfNET.exe                                  :: arayüz
-NestOfNET.exe --render ui.png --page dashboard --demo
-NestOfNET.exe --smoke | --selftest
-NestOfNET.exe --exec status|connect|disconnect|repair
-
-NestOfNET.Engine.exe --connect --mode auto|warp|dpi [--dry-run]
-NestOfNET.Engine.exe --disconnect|--repair|--status|--uninstall [--json]
-NestOfNET.Engine.exe --detect [--json] | --diagnose [--json] | --test-endpoints
-NestOfNET.Engine.exe --selftest | --version
+```powershell
+sc.exe query NestOfNET
+Start-Service NestOfNET
+Stop-Service NestOfNET
+dist\NestOfNET.Engine.exe --service-status --json
+dist\NestOfNET.Engine.exe --leak-status --json
 ```
 
-Çıkış kodları: `0` ok · `2` kullanım · `3` yönetici · `4` tarayıcı yok · `5` indirme ·
-`6` config · `7` çalışma zamanı · `8` zaten çalışıyor · `9` kurulu değil.
+## Profiller
 
-Kontrol API'si (GUI ve otomasyon için):
+- **Varsayılan** — mevcut kapsam.
+- **Kaydet** — mevcut kapsamı yeni profil yapar.
+- **Otomatik** — aktif profilin SSID listesine geçerli ağı ekler; isteğe bağlı
+  `HH:mm` başlangıç/bitiş aralığıyla sınırlar.
+- Profil değişince tünel yeni kapsamla yeniden başlar; bağlantı kesilmez.
 
-| | |
-|---|---|
-| `GET /v1/status` | tam durum anlık görüntüsü |
-| `GET /v1/scope` | düzenlenebilir kapsam |
-| `GET /v1/traffic` | 60 saniyelik trafik örnekleri |
-| `GET /v1/events?after=N` | olay akışı |
-| `GET /v1/logs?name=host\|tunnel\|frag\|guard` | günlük kuyruğu |
-| `POST /v1/command` | connect / disconnect / repair / set-mode / set-scope / diagnose / test-endpoints / clear-stats / set-settings / shutdown |
+## Bilinen sınırlar
 
-## Doğrulama
+- **Kod imzalama yok** (bu sürümde istenmedi). Smart App Control / SmartScreen imzasız
+  ikiliyi uyarabilir; tüm ikilileri imzalamak v3 dağıtım işidir.
+- **MASQUE yok.** v2.0 Cable Engine'in WireGuard veri düzlemini kullanır. Cloudflare
+  MASQUE'a geçiyor; MASQUE taşıması v2.1 araştırmasıdır. WARP engelliyse DPI çalışır.
+- **.NET Framework 4.8** korunmuştur; .NET 10 geçişi ayrı bir sürüm kararıdır.
+- **Kill switch uygulama düzeyindedir**; sistem DNS'i için WFP tabanlı DNS kilidi
+  v2.1'dedir. `allApps` modunda tüm süreçleri bloklamak yerine yalnız bilinen yollar
+  korunur.
+- **Android yok**; bu sürüm Windows'a odaklıdır.
+- DPI modu IP gizlemez.
+- İki otomatik yönlendirmeli TUN aynı anda çalışamaz; NestOfNET devralır.
 
-Bu makinede (Windows 11 25H2, Brave, Türk Telekom hattı):
+## Geliştirme
 
-- Motor `--selftest`: **72/72** (JSON, X25519 RFC 7748 vektörü, kapsam, config, TLS
-  parçalama, uç sıralama, ayarlar).
-- Arayüz `--selftest`: **29/29**; duman testi: **0**.
-- `--connect --mode dpi`: TUN `NestOfNET` Up, Discord API tünel içinden **~90 ms**, çıkış
-  IP gerçek hat (DPI IP gizlemez).
-- `--connect --mode auto`: WARP ucu **162.159.192.2:2408**, Discord **78 ms**, çıkış IP
-  **104.28.249.207** (Cloudflare), WARP hesabı eski kurulumdan devralındı.
-- Gözcü testi: `sing-box` süreci öldürüldü → 1 saniye içinde yeniden başlatıldı, tünel
-  **connected/healthy** kaldı, `events.jsonl`'a onarım yazıldı.
-- WarpCord görevleri bağlanırken `Disabled`, kesme/kaldırmada yeniden `Running` oldu.
-
-## Dosyalar
-
-| Dosya | Görev |
-|---|---|
-| `dist\NestOfNET.exe` | Arayüz — tek dosya, motoru içinde taşır |
-| `dist\NestOfNET.Engine.exe` | NestCore konsol motoru |
-| `engine\src\*.cs` | Motor: JSON, X25519/WARP, kapsam, config, supervisor, frag, tanılama |
-| `gui\src\*.cs`, `*.xaml` | WPF arayüzü (runtime XAML, özel çizim denetimleri) |
-| `build.ps1` | Derleme + selftest + duman + render |
-| `test\` | Sözleşme/regresyon testleri (PowerShell) |
-| `docs\` | Ekran görüntüleri |
-
-Kurulumun sisteme dokunduğu yerler: `C:\ProgramData\NestOfNET` (ikililer, config, loglar),
-`NestOfNETHost` ve `NestOfNETGuard` görevleri, `NestOfNET` TUN adaptörü ve güvenlik duvarı
-izinleri. Sistem DNS'i değiştirilmez (DPI modunda tünel içi DoH kullanılır).
-
-## Derleme
-
-Windows ile gelen C# derleyicisi yeterlidir (imzalama: `build.ps1 -Certificate ...`):
-
-```bat
+```powershell
 powershell -ExecutionPolicy Bypass -File build.ps1 -Smoke
-powershell -ExecutionPolicy Bypass -File build.ps1 -Render docs
+powershell -ExecutionPolicy Bypass -File test\run-all.ps1
 ```
 
-## Sınırlar
+- `engine/src` — NestCore (C# 5, .NET Framework 4.8)
+- `cable-engine/src` — MIT Cable Engine (WireGuard, TCP/UDP, DPI, DNS)
+- `gui/src` — WPF arayüzü (runtime XAML)
+- `build.ps1` — Cable Engine + motor + arayüz, gömülü ikililer
+- `test/run-all.ps1` — sözleşme testleri
 
-- Smart App Control imzasız `sing-box.exe`/motoru engelleyebilir; kalıcı çözüm imzalamaktır.
-- DPI modu IP gizlemez; WARP çıkışı Cloudflare'dir ve bazı servisler bu IP'yi reddedebilir.
-- Varsayılan tarayıcı değişirse yeniden tespit etmek gerekir.
-- Aynı anda iki otomatik yönlendirmeli TUN çalışamaz; NestOfNET eski uygulamaları devralır.
-
-## Sorumluluk reddi
-
-Kendi kullanımın için geliştirildi; kendi riskinle ve bulunduğun yerin yasalarına uygun
-kullan. Discord, Cloudflare veya Brave/Google/Mozilla ile bağlantılı değildir. WARP ücretsiz
-bir Cloudflare servisidir, çalışma garantisi yoktur. MIT lisanslı.
-
-
-
-
-
-
+Lisans: MIT. Cable Engine MIT; wintun imzalı ikili izin verici lisansla dağıtılır.

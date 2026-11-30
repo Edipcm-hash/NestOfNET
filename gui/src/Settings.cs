@@ -7,7 +7,7 @@ namespace NestOfNET
 {
     internal static class GuiPaths
     {
-        public const string Version = "1.0.0";
+        public const string Version = "2.0.0";
 
         public static string AppDir
         {
@@ -140,6 +140,7 @@ namespace NestOfNET
         public bool Notifications = true;
         public bool AutoConnect = true;
         public bool AutoFallback = true;
+        public bool KillSwitch = true;
         public double Width = 1280;
         public double Height = 820;
         public bool Maximized;
@@ -155,6 +156,7 @@ namespace NestOfNET
             settings.Notifications = json.GetBool("notifications", true);
             settings.AutoConnect = json.GetBool("autoConnect", true);
             settings.AutoFallback = json.GetBool("autoFallback", true);
+            settings.KillSwitch = json.GetBool("killSwitch", true);
             settings.Width = json.GetInt("width", 1280);
             settings.Height = json.GetInt("height", 820);
             settings.Maximized = json.GetBool("maximized", false);
@@ -174,6 +176,7 @@ namespace NestOfNET
                 json["notifications"] = Notifications;
                 json["autoConnect"] = AutoConnect;
                 json["autoFallback"] = AutoFallback;
+                json["killSwitch"] = KillSwitch;
                 json["width"] = (int)Width;
                 json["height"] = (int)Height;
                 json["maximized"] = Maximized;
@@ -184,3 +187,4 @@ namespace NestOfNET
         }
     }
 }
+

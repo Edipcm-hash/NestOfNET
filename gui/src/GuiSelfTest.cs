@@ -93,7 +93,7 @@ namespace NestOfNET
 
             Section("Yollar");
             Check("veri klasörü", !string.IsNullOrEmpty(GuiPaths.DataDir));
-            Check("sürüm", GuiPaths.Version == "1.0.0");
+            Check("sürüm", GuiPaths.Version == "2.0.0");
             Check("kontrol jetonu yolu", GuiPaths.TokenPath.EndsWith("control.token"));
             string engine = GuiPaths.ResolveEngine();
             Check("motor çözümleme", !string.IsNullOrEmpty(engine));

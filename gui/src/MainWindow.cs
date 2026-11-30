@@ -70,8 +70,17 @@ namespace NestOfNET
         private Button _editScopeButton, _openLogsButton, _detectButton, _addAppButton, _runDiagnoseButton, _testEndpointsButton;
         private Button _copyLogsButton, _clearLogsButton, _installShortcutButton, _openDataButton, _resetStatsButton, _diagnoseBundleButton, _checkUpdateButton;
         private ToggleButton _browserToggle, _discordToggle, _allAppsToggle, _logAutoScroll;
-        private ToggleButton _autoConnectToggle, _autoFallbackToggle, _trayToggle, _notificationsToggle;
-        private RadioButton _navDashboard, _navScope, _navNetwork, _navLogs, _navSettings, _navAbout;
+        private ToggleButton _autoConnectToggle, _autoFallbackToggle, _killSwitchToggle, _trayToggle, _notificationsToggle;
+        private TextBlock _killSwitchHint;
+        private TextBlock _serviceStatusText;
+        private TextBlock _detailHistory;
+        private RadioButton _navDashboard, _navScope, _navProfiles, _navNetwork, _navLogs, _navSettings, _navAbout;
+        private ScrollViewer _pageProfiles;
+        private StackPanel _profileList;
+        private TextBox _profileNameBox, _profileSsidBox, _profileStartBox, _profileEndBox;
+        private TextBlock _profileAutoInfo;
+        private Button _saveProfileButton, _profileAutoButton;
+        private JsonObject _profilesJson;
         private RadioButton _modeAuto, _modeWarp, _modeDpi, _langTr, _langEn;
         private RadioButton _logTabEngine, _logTabTunnel, _logTabFrag, _logTabGuard;
         private TextBlock _modeDescription, _netTun, _netDns, _netFrag, _netIpv6, _netProvider;
@@ -185,6 +194,7 @@ namespace NestOfNET
             _openLogsButton = F<Button>("OpenLogsButton");
             _pageDashboard = F<ScrollViewer>("PageDashboard");
             _pageScope = F<ScrollViewer>("PageScope");
+            _pageProfiles = F<ScrollViewer>("PageProfiles");
             _pageNetwork = F<ScrollViewer>("PageNetwork");
             _pageLogs = F<Grid>("PageLogs");
             _pageSettings = F<ScrollViewer>("PageSettings");
@@ -232,6 +242,10 @@ namespace NestOfNET
             _langEn = F<RadioButton>("LangEn");
             _autoConnectToggle = F<ToggleButton>("AutoConnectToggle");
             _autoFallbackToggle = F<ToggleButton>("AutoFallbackToggle");
+            _killSwitchToggle = F<ToggleButton>("KillSwitchToggle");
+            _killSwitchHint = F<TextBlock>("KillSwitchHint");
+            _serviceStatusText = F<TextBlock>("ServiceStatusText");
+            _detailHistory = F<TextBlock>("DetailHistory");
             _trayToggle = F<ToggleButton>("TrayToggle");
             _notificationsToggle = F<ToggleButton>("NotificationsToggle");
             _installShortcutButton = F<Button>("InstallShortcutButton");
@@ -245,6 +259,7 @@ namespace NestOfNET
             _aboutBuild = F<TextBlock>("AboutBuild");
             _navDashboard = F<RadioButton>("NavDashboard");
             _navScope = F<RadioButton>("NavScope");
+            _navProfiles = F<RadioButton>("NavProfiles");
             _navNetwork = F<RadioButton>("NavNetwork");
             _navLogs = F<RadioButton>("NavLogs");
             _navSettings = F<RadioButton>("NavSettings");
@@ -255,6 +270,14 @@ namespace NestOfNET
             _paletteOverlay = F<Grid>("PaletteOverlay");
             _paletteInput = F<TextBox>("PaletteInput");
             _paletteList = F<ListBox>("PaletteList");
+            _profileList = F<StackPanel>("ProfileList");
+            _profileNameBox = F<TextBox>("ProfileNameBox");
+            _profileSsidBox = F<TextBox>("ProfileSsidBox");
+            _profileStartBox = F<TextBox>("ProfileStartBox");
+            _profileEndBox = F<TextBox>("ProfileEndBox");
+            _profileAutoInfo = F<TextBlock>("ProfileAutoInfo");
+            _saveProfileButton = F<Button>("SaveProfileButton");
+            _profileAutoButton = F<Button>("ProfileAutoButton");
             _toast = F<Border>("Toast");
             _toastIcon = F<TextBlock>("ToastIcon");
             _toastText = F<TextBlock>("ToastText");
@@ -279,7 +302,7 @@ namespace NestOfNET
             _aboutLogo2.Source = LoadImage("NestOfNET.Assets.nest-256.png");
             _titleVersion.Text = "v" + GuiPaths.Version;
             _dataPathText.Text = GuiPaths.DataDir;
-            _aboutEngine.Text = "NestCore v" + GuiPaths.Version + " · C# / .NET Framework 4.8";
+            _aboutEngine.Text = "NestCore v" + GuiPaths.Version + " · Cable Engine / .NET Framework 4.8";
         }
 
         private static ImageSource LoadImage(string resource)
@@ -305,6 +328,7 @@ namespace NestOfNET
         {
             _navDashboard.Checked += delegate { if (!_suppress) ShowPage("dashboard"); };
             _navScope.Checked += delegate { if (!_suppress) ShowPage("scope"); };
+            _navProfiles.Checked += delegate { if (!_suppress) ShowPage("profiles"); };
             _navNetwork.Checked += delegate { if (!_suppress) ShowPage("network"); };
             _navLogs.Checked += delegate { if (!_suppress) ShowPage("logs"); };
             _navSettings.Checked += delegate { if (!_suppress) ShowPage("settings"); };
@@ -323,6 +347,8 @@ namespace NestOfNET
             _cancelAction.Click += delegate { _cancelAction.IsEnabled = false; SetBusy(false, ""); };
             _editScopeButton.Click += delegate { ShowPage("scope"); };
             _openLogsButton.Click += delegate { ShowPage("logs"); };
+            _saveProfileButton.Click += delegate { SaveCurrentProfile(); };
+            _profileAutoButton.Click += delegate { SetProfileAuto(); };
 
             _detectButton.Click += delegate { DetectBrowserAsync(); };
             _addAppButton.Click += delegate { AddApp(); };
@@ -352,10 +378,12 @@ namespace NestOfNET
 
             _langTr.Checked += delegate { SetLanguage("tr"); };
             _langEn.Checked += delegate { SetLanguage("en"); };
-            _autoConnectToggle.Checked += delegate { SaveEngineToggle(true, _settings.AutoFallback); };
-            _autoConnectToggle.Unchecked += delegate { SaveEngineToggle(false, _settings.AutoFallback); };
-            _autoFallbackToggle.Checked += delegate { SaveEngineToggle(_settings.AutoConnect, true); };
-            _autoFallbackToggle.Unchecked += delegate { SaveEngineToggle(_settings.AutoConnect, false); };
+            _autoConnectToggle.Checked += delegate { SaveEngineToggle(true, _settings.AutoFallback, _settings.KillSwitch); };
+            _autoConnectToggle.Unchecked += delegate { SaveEngineToggle(false, _settings.AutoFallback, _settings.KillSwitch); };
+            _autoFallbackToggle.Checked += delegate { SaveEngineToggle(_settings.AutoConnect, true, _settings.KillSwitch); };
+            _autoFallbackToggle.Unchecked += delegate { SaveEngineToggle(_settings.AutoConnect, false, _settings.KillSwitch); };
+            _killSwitchToggle.Checked += delegate { SaveEngineToggle(_settings.AutoConnect, _settings.AutoFallback, true); };
+            _killSwitchToggle.Unchecked += delegate { SaveEngineToggle(_settings.AutoConnect, _settings.AutoFallback, false); };
             _trayToggle.Checked += delegate { _settings.TrayEnabled = true; _settings.Save(); CreateTray(); };
             _trayToggle.Unchecked += delegate { _settings.TrayEnabled = false; _settings.Save(); DestroyTray(); };
             _notificationsToggle.Checked += delegate { _settings.Notifications = true; _settings.Save(); if (_tray != null) _tray.Notifications = true; };
@@ -398,6 +426,7 @@ namespace NestOfNET
             _langEn.IsChecked = L10n.Lang == "en";
             _autoConnectToggle.IsChecked = _settings.AutoConnect;
             _autoFallbackToggle.IsChecked = _settings.AutoFallback;
+            _killSwitchToggle.IsChecked = _settings.KillSwitch;
             _trayToggle.IsChecked = _settings.TrayEnabled;
             _notificationsToggle.IsChecked = _settings.Notifications;
             _dataPathText.Text = GuiPaths.DataDir;
@@ -418,6 +447,7 @@ namespace NestOfNET
             _scope = ScopeModel.LoadOrCreate(_snap, _browser);
             _autoConnectToggle.IsChecked = _snap.AutoConnect;
             _autoFallbackToggle.IsChecked = _snap.AutoFallback;
+            _killSwitchToggle.IsChecked = _snap.KillSwitch;
 
             CreateTray();
             StartTimers();
@@ -438,7 +468,7 @@ namespace NestOfNET
             _pollTimer.Start();
 
             _eventTimer = new DispatcherTimer { Interval = TimeSpan.FromSeconds(4) };
-            _eventTimer.Tick += delegate { PollEvents(); };
+            _eventTimer.Tick += delegate { PollEvents(); if (IsPage("dashboard")) RefreshHistory(); };
             _eventTimer.Start();
 
             _logTimer = new DispatcherTimer { Interval = TimeSpan.FromSeconds(2) };
@@ -550,6 +580,7 @@ namespace NestOfNET
             _currentPage = key;
             SetVisible(_pageDashboard, key == "dashboard");
             SetVisible(_pageScope, key == "scope");
+            SetVisible(_pageProfiles, key == "profiles");
             SetVisible(_pageNetwork, key == "network");
             SetVisible(_pageLogs, key == "logs");
             SetVisible(_pageSettings, key == "settings");
@@ -558,6 +589,7 @@ namespace NestOfNET
             _suppress = true;
             _navDashboard.IsChecked = key == "dashboard";
             _navScope.IsChecked = key == "scope";
+            _navProfiles.IsChecked = key == "profiles";
             _navNetwork.IsChecked = key == "network";
             _navLogs.IsChecked = key == "logs";
             _navSettings.IsChecked = key == "settings";
@@ -572,6 +604,7 @@ namespace NestOfNET
             if (key == "settings") SyncSettingsUi();
             if (key == "network") RefreshNetworkUi();
             if (key == "scope") RefreshScopeUi();
+            if (key == "profiles") RefreshProfilesUi();
             if (!_renderMode)
             {
                 _settings.LastPage = key;
@@ -766,8 +799,16 @@ namespace NestOfNET
             {
                 _autoConnectToggle.IsChecked = snapshot.AutoConnect;
                 _autoFallbackToggle.IsChecked = snapshot.AutoFallback;
+                _killSwitchToggle.IsChecked = snapshot.KillSwitch;
                 _settings.AutoConnect = snapshot.AutoConnect;
                 _settings.AutoFallback = snapshot.AutoFallback;
+                _settings.KillSwitch = snapshot.KillSwitch;
+                _killSwitchHint.Text = snapshot.LeakArmed
+                    ? "Koruma etkin · " + snapshot.LeakRules + " kural"
+                    : "Tünel düşünce kapsam uygulamalarının trafiğini keser.";
+                _serviceStatusText.Text = snapshot.ServiceInstalled
+                    ? "Windows servisi · " + (snapshot.ServiceRunning ? "çalışıyor" : "durdu")
+                    : "Windows servisi · kurulu değil (görev yedeği)";
             }
 
             RefreshScopeChips();
@@ -896,3 +937,6 @@ namespace NestOfNET
         public override string ToString() { return Title + (string.IsNullOrEmpty(Hint) ? "" : "   " + Hint); }
     }
 }
+
+
+

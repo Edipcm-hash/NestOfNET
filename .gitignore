@@ -9,3 +9,7 @@ probe/
 
 old/
 test/*.out
+
+cable-engine/test/
+cable-engine/dist/
+

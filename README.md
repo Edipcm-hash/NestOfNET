@@ -1,202 +1,147 @@
-# NestOfNET — with Cable Engine
-
-[![release](https://img.shields.io/github/v/release/Edipcm-hash/NestOfNET)](https://github.com/Edipcm-hash/NestOfNET/releases/latest) [![license](https://img.shields.io/github/license/Edipcm-hash/NestOfNET)](LICENSE)
-
-**English** | **[Türkçe](README.tr.md)**
+# NestOfNET 2.0
 
 **One nest, every connection.** WarpCord (the Discord tunnel) and NetCord (the browser
-tunnel) are now one application: Discord, your default browser and the apps you add share
-a single tunnel, while everything else keeps its normal route.
+tunnel) are now one application: Discord, your default browser and the apps you add share a
+single tunnel, while everything else keeps its normal route.
 
 Windows 10/11 (64-bit), administrator rights and an internet connection are enough.
-**No PowerShell engine, no Python, no .NET SDK.** The engine is a persistent, compiled C#
-supervisor.
+**No PowerShell engine, no Python, no .NET SDK.** The data plane is the MIT-licensed
+**Cable Engine**; `cable.exe` and the signed `wintun.dll` are embedded in the app.
 
-![Overview](docs/ui-en.png)
+![Overview](docs/ui-dashboard.png)
 
-## Why a new application?
+## New in v2.0
 
-The two older apps did the same job in two places: WarpCord tunneled only Discord, NetCord
-tunneled only the browser, and the two could not run at the same time. NestOfNET merges
-them into one scope model and rewrites the control plane:
-
-- **One click, one tunnel** — Discord + browser + your own apps; no competing tasks.
-- **NestCore** — a compiled C# engine instead of PowerShell; one-second live status, a
-  process watchdog, automatic restarts and WARP→DPI fallback.
-- **New interface** — not the old terminal themes: aurora colours, glass cards, a drawn
-  status orb, a live traffic graph, a command palette and five pages.
-- **One install, one data directory** — `C:\ProgramData\NestOfNET`; WarpCord/NetCord data is
-  read, their scheduled tasks are paused while NestOfNET runs and re-enabled on disconnect.
-  None of their data is deleted.
+- **Windows service** — `NestOfNET` is managed by SCM with automatic start and 5/15/30 s
+  recovery. Task Scheduler remains a fallback only.
+- **Kill switch** — when the tunnel fails, scoped executables are blocked with Windows
+  Firewall rules and unblocked when the tunnel is healthy again. The service also applies
+  early protection during restart.
+- **Profiles** — named scope profiles with automatic switching by Wi-Fi SSID and optional
+  `HH:mm` time window. Switching restarts the tunnel with the new scope.
+- **Persistent traffic history** — daily and per-app totals in `stats.json`, exposed by
+  `/v1/stats`.
+- **Endpoint memory** — per-network successful endpoints, EWMA latency and success counts in
+  `endpoints.json`; every connect still probes live.
+- **One file, zero downloads** — the engine, `cable.exe` and signed `wintun.dll` are
+  embedded; no binary is downloaded during install.
+- **UI** — Profiles page, kill-switch toggle, service status, seven-day traffic summary and
+  refreshed Turkish/English text.
 
 ## Quick start
 
-**Ready binaries:** [NestOfNET.exe](https://github.com/Edipcm-hash/NestOfNET/releases/latest/download/NestOfNET.exe) · [single-file zip](https://github.com/Edipcm-hash/NestOfNET/releases/latest/download/NestOfNET-1.0.0-win64.zip)
+**Ready binaries:** [NestOfNET.exe](https://github.com/Edipcm-hash/NestOfNET/releases/latest/download/NestOfNET.exe)
+· [single-file zip](https://github.com/Edipcm-hash/NestOfNET/releases/latest/download/NestOfNET-2.0.0-win64.zip)
 
 1. Open `dist\NestOfNET.exe` (or `NestOfNET.bat`).
-2. Press **Install & Connect**, accept the UAC prompt. The engine prepares its binaries,
-   registers a free WARP device (or adopts the one from an older install), probes endpoints
-   and selects the working mode.
+2. Press **Install & Connect**, accept UAC. The service is installed, Cable Engine prepared,
+   a free WARP device registered if needed, endpoints probed and the working mode selected.
 3. Refresh Discord and your browser tabs (**Ctrl+F5**).
-4. Press **Disconnect** to stop. The installation stays in place; one click brings it back.
+4. Press **Disconnect** to stop. The service and data stay in place.
+
+Alternative elevated install:
+
+```powershell
+powershell -ExecutionPolicy Bypass -File install.ps1
+```
 
 | What | File |
 |---|---|
 | UI + one-click | `dist\NestOfNET.exe` |
 | Engine (console) | `dist\NestOfNET.Engine.exe` |
-| Status / Repair / Uninstall | `durum.bat` / `onar.bat` / `kaldir.bat` |
-| Browser detection | `tespit.bat` |
+| Cable Engine | `dist\cable.exe` |
+| TUN driver | `dist\wintun.dll` |
+| Install / uninstall | `install.ps1` / `uninstall.ps1` |
+| Status / repair / remove | `durum.bat` / `onar.bat` / `kaldir.bat` |
 
 ## Interface
 
-| Scope | Network |
+| Scope | Profiles |
 |---|---|
-| ![Scope](docs/ui-scope.png) | ![Network](docs/ui-network.png) |
+| ![Scope](docs/ui-scope.png) | ![Profiles](docs/ui-profiles.png) |
 
-| Logs | Settings |
+| Network | Settings |
 |---|---|
-| ![Logs](docs/ui-logs.png) | ![Settings](docs/ui-settings.png) |
+| ![Network](docs/ui-network.png) | ![Settings](docs/ui-settings.png) |
 
-- **Overview** — status orb, one primary button, latency/download/upload/exit IP, a 60-second
-  traffic chart, provider, scope summary and a live event timeline.
-- **Scope** — Discord, the default browser (with its real icon) and custom apps; toggle each
-  one, add an app from a file, re-detect the browser, or tunnel everything.
-- **Network** — Automatic/WARP/DPI mode, endpoint test, TUN/DNS/fragmenter details and
-  diagnostics.
-- **Logs** — Engine / Tunnel / Fragmenter / Guardian tabs, search, copy, clear.
-- **Settings** — language (Türkçe/English), connect at startup, automatic fallback engine,
-  tray, notifications, Start menu shortcut, data folder, reset counters, diagnostics bundle
-  and update check.
+- **Overview** — status orb, primary action, latency/down/up/exit IP, 60-second traffic
+  graph, seven-day summary, scope and live events.
+- **Scope** — Discord, the default browser and custom apps; toggle each one.
+- **Profiles** — save the current scope as a profile, select one, automatic SSID/time
+  switching.
+- **Network** — Automatic/WARP/DPI, endpoint test and memory, TUN/DNS/fragmenter details.
+- **Logs** — Engine / Tunnel / Fragmenter / Guardian tabs, search, copy.
+- **Settings** — language, connect at startup, fallback engine, kill switch, tray,
+  notifications, service status, shortcut, diagnostics bundle, update check.
 
-`Ctrl+K` opens the command palette, `Ctrl+,` opens settings, `F5` refreshes. The tray icon
-carries the state colour; closing the window minimises to the tray (can be disabled).
+`Ctrl+K` opens the command palette, `Ctrl+,` settings, `F5` refreshes.
 
-## Two engines, one scope
+## Modes
 
 | Mode | When | IP hidden | Scope |
 |---|---|---|---|
-| `warp` | Cloudflare WARP carries TLS | Yes | TCP + UDP of the selected processes |
-| `dpi` | WARP is blocked (Superonline etc.) | No | TCP of the selected processes; the TLS ClientHello is fragmented |
-| `auto` | Default | Depends | Probes whether endpoints really carry TLS, falls back to DPI if not |
+| `warp` | Cloudflare WARP carries TLS | Yes | TCP + UDP of selected processes |
+| `dpi` | WARP blocked (Superonline etc.) | No | TCP of selected processes; TLS ClientHello fragmented |
+| `auto` | Default | Depends | Probes endpoints, falls back to DPI |
 
-DPI splits the TLS handshake across multiple TLS records (RFC 8446 allows this), so a DPI
-box cannot see `discord.com` in a single record. No driver is required and the IP is not
-hidden. QUIC (UDP/443) cannot traverse the local proxy, so browsers fall back to TCP.
+DPI rewrites the TLS ClientHello into two TLS records (allowed by RFC 8446), so filters
+cannot see the complete SNI. DNS is resolved through the tunnel with DoH. DPI does not hide
+the IP; use WARP when privacy matters.
 
-In WARP mode the engine's own latency/IP probes also travel through the tunnel: a loopback
-mixed inbound called `diag-in` resolves through tunnel-side DoH, so a poisoned system DNS
-cannot make a healthy tunnel look broken.
+## Service and data
 
-## Engine (NestCore)
-
-```
-NestOfNET.Engine.exe --host
-  ├─ control API 127.0.0.1:9098   (loopback only, token-protected)
-  ├─ sing-box 1.14.4              (TUN + WireGuard / fragmenter)
-  ├─ fragmenter                   (same exe --frag)
-  ├─ 2s watchdog: process/TUN/DNS/API, restarts, WARP→DPI fallback
-  ├─ Clash API: live traffic, top 5 processes
-  └─ state.json + events.jsonl + stats.json
-```
-
-| Old apps | NestOfNET |
+| Path | Content |
 |---|---|
-| PowerShell 5.1, a new process per call | compiled C# engine, one persistent host |
-| `status.ps1` per poll (~300–900 ms) | HTTP `/v1/status` (< 5 ms) |
-| UAC on every action | UAC only at install; later actions are host commands |
-| 5-minute scheduled repair | 2-second watchdog + 5-minute guard task |
-| `warp-frag.exe` compiled at install | fragmenter lives inside the engine, no compiler needed |
+| `C:\ProgramData\NestOfNET` | All data, engine, Cable Engine, wintun |
+| `NestOfNET` | Windows service (LocalSystem, automatic) |
+| `config.json`, `scope.json`, `profiles.json` | Settings, scope, profiles |
+| `leak-guard.json`, `endpoints.json` | Kill-switch rules, endpoint memory |
+| `stats.json`, `events.jsonl` | Traffic history, events |
+| `host.log`, `tunnel.log` | Logs |
+| `127.0.0.1:9098` | Local control API (token protected) |
 
-Scheduled tasks: `NestOfNETHost` (at startup, SYSTEM) and `NestOfNETGuard` (every 5
-minutes). Before those are installed, WarpCord (`DiscordOnlyTunnel`, `WarpCordFrag`,
-`WarpCordHeal`) and NetCord (`NetCordTunnel`, `NetCordFrag`, `NetCordHeal`) tasks are paused;
-they are re-enabled on disconnect and uninstall. Their data folders are never modified.
-
-Detailed contract: [ARCHITECTURE.md](ARCHITECTURE.md).
-
-## Command line
-
-```bat
-NestOfNET.exe                                  :: UI
-NestOfNET.exe --render ui.png --page dashboard --demo
-NestOfNET.exe --smoke | --selftest
-NestOfNET.exe --exec status|connect|disconnect|repair
-
-NestOfNET.Engine.exe --connect --mode auto|warp|dpi [--dry-run]
-NestOfNET.Engine.exe --disconnect|--repair|--status|--uninstall [--json]
-NestOfNET.Engine.exe --detect [--json] | --diagnose [--json] | --test-endpoints
-NestOfNET.Engine.exe --selftest | --version
+```powershell
+sc.exe query NestOfNET
+Start-Service NestOfNET
+Stop-Service NestOfNET
+dist\NestOfNET.Engine.exe --service-status --json
+dist\NestOfNET.Engine.exe --leak-status --json
 ```
 
-Exit codes: `0` ok · `2` usage · `3` administrator required · `4` no browser · `5`
-download/build · `6` config · `7` runtime · `8` already running · `9` not installed.
+## Profiles
 
-Control API (used by the UI and automation):
+- **Default** — the current scope.
+- **Save** — turns the current scope into a new profile.
+- **Automatic** — adds the current SSID to the active profile, optionally limited by an
+  `HH:mm` start/end window.
+- Switching profiles restarts the tunnel with the new scope.
 
-| | |
-|---|---|
-| `GET /v1/status` | full status snapshot |
-| `GET /v1/scope` | editable scope |
-| `GET /v1/traffic` | 60 seconds of traffic samples |
-| `GET /v1/events?after=N` | event stream |
-| `GET /v1/logs?name=host\|tunnel\|frag\|guard` | log tail |
-| `POST /v1/command` | connect / disconnect / repair / set-mode / set-scope / diagnose / test-endpoints / clear-stats / set-settings / shutdown |
+## Known limits
 
-## Verification
+- **No code signing** in this release. Smart App Control / SmartScreen may warn about an
+  unsigned binary; signing all binaries is a later distribution task.
+- **No MASQUE.** v2.0 uses Cable Engine's WireGuard data plane. Cloudflare is moving to
+  MASQUE; a MASQUE transport is a v2.1 research item. DPI remains the fallback when WARP is
+  blocked.
+- **.NET Framework 4.8** is retained; a .NET 10 migration is a separate version decision.
+- **Kill switch is application-level.** System DNS blocking needs a WFP-based DNS lock
+  (v2.1). In `allApps` mode only known paths are protected rather than every process.
+- **No Android**; this release is Windows-focused.
+- DPI does not hide the IP.
+- Two automatic-route TUNs cannot run at once; NestOfNET takes over.
 
-On this machine (Windows 11 25H2, Brave, Turkish ISP line):
+## Development
 
-- Engine `--selftest`: **72/72** (JSON, X25519 RFC 7748 vectors, scope, config, TLS
-  fragmentation, endpoint ordering, settings).
-- UI `--selftest`: **29/29**; smoke test: **0**.
-- Contract tests: **28/28**.
-- `--connect --mode dpi`: TUN `NestOfNET` Up, Discord API **~90 ms** through the tunnel,
-  exit IP is the real line (DPI does not hide the IP).
-- `--connect --mode auto`: WARP endpoint **162.159.192.2:2408**, Discord **78 ms**, exit IP
-  **104.28.249.207** (Cloudflare); the WARP account was adopted from the old install.
-- Watchdog: the `sing-box` process was killed → restarted within one second, the tunnel
-  stayed **connected/healthy**, and a repair event was written to `events.jsonl`.
-- WarpCord tasks became `Disabled` while connected and `Running` again after
-  disconnect/uninstall.
-
-## Files
-
-| File | Purpose |
-|---|---|
-| `dist\NestOfNET.exe` | UI — one file, carries the engine inside |
-| `dist\NestOfNET.Engine.exe` | NestCore console engine |
-| `engine\src\*.cs` | Engine: JSON, X25519/WARP, scope, config, supervisor, frag, diagnostics |
-| `gui\src\*.cs`, `*.xaml` | WPF interface (runtime XAML, custom-drawn controls) |
-| `build.ps1` | Build + selftest + smoke + render |
-| `test\` | Contract/regression tests (PowerShell) |
-| `docs\` | Screenshots |
-
-System touch points: `C:\ProgramData\NestOfNET` (binaries, config, logs), the
-`NestOfNETHost` and `NestOfNETGuard` tasks, the `NestOfNET` TUN adapter and firewall rules.
-System DNS is not changed; DPI mode resolves through tunnel-side DoH.
-
-## Build
-
-The C# compiler that ships with Windows is enough (signing: `build.ps1 -Certificate ...`):
-
-```bat
+```powershell
 powershell -ExecutionPolicy Bypass -File build.ps1 -Smoke
-powershell -ExecutionPolicy Bypass -File build.ps1 -Render docs
+powershell -ExecutionPolicy Bypass -File test\run-all.ps1
 ```
 
-## Limitations
+- `engine/src` — NestCore (C# 5, .NET Framework 4.8)
+- `cable-engine/src` — MIT Cable Engine (WireGuard, TCP/UDP, DPI, DNS)
+- `gui/src` — WPF UI (runtime XAML)
+- `build.ps1` — Cable Engine + engine + UI, embedded binaries
+- `test/run-all.ps1` — contract tests
 
-- Smart App Control may block unsigned `sing-box.exe` / engine binaries; signing is the
-  permanent fix.
-- DPI mode does not hide your IP; WARP exits through Cloudflare and some services reject
-  that IP.
-- Changing the default browser requires a re-detect.
-- Two auto-route TUN devices cannot coexist; NestOfNET takes over from the older apps.
-
-## Disclaimer
-
-Built for personal use; use it at your own risk and in compliance with the laws where you
-are. Not affiliated with Discord, Cloudflare or Brave/Google/Mozilla. WARP is a free
-Cloudflare service with no availability guarantee. MIT licensed.
-
-
+License: MIT. Cable Engine is MIT; the signed wintun binary is distributed under its
+permissive license.

@@ -128,9 +128,24 @@ namespace NestOfNET.Engine
                     Write(context, 200, _supervisor.ScopeJson());
                     return;
                 }
+                if (method == "GET" && path == "/v1/profiles")
+                {
+                    Write(context, 200, _supervisor.ProfilesJson());
+                    return;
+                }
                 if (method == "GET" && path == "/v1/traffic")
                 {
                     Write(context, 200, _supervisor.TrafficJson());
+                    return;
+                }
+                if (method == "GET" && path == "/v1/stats")
+                {
+                    Write(context, 200, _supervisor.StatsJson());
+                    return;
+                }
+                if (method == "GET" && path == "/v1/endpoints")
+                {
+                    Write(context, 200, EndpointCache.SnapshotJson());
                     return;
                 }
                 if (method == "GET" && path == "/v1/events")
@@ -203,3 +218,4 @@ namespace NestOfNET.Engine
         }
     }
 }
+

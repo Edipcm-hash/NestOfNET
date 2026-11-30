@@ -1,5 +1,23 @@
 # Değişiklik günlüğü
 
+## v2.0.0 — servis, profiller, kill switch
+
+- **Windows servisi**: `NestOfNET` SCM servisi, otomatik başlangıç ve 5/15/30 sn
+  kademeli kurtarma; Görev Zamanlayıcı yalnız yedek.
+- **Kill switch**: kapsam yolları Windows Firewall ile bloklanır; tünel sağlıklıyken
+  kurallar kaldırılır, servis açılışında erken koruma uygulanır.
+- **Profiller**: adlandırılmış kapsam profilleri, Wi-Fi SSID ve saat aralığına göre
+  otomatik geçiş, canlı profil değiştirme.
+- **Kalıcı istatistik**: günlük ve uygulama bazlı toplamlar, `/v1/stats`.
+- **Uç hafızası**: ağ başına EWMA gecikmesi ve başarı sayısı, `/v1/endpoints`.
+- **Kendi kendine yeterli dağıtım**: `cable.exe` ve `wintun.dll` motorun içine gömüldü;
+  ilk kurulumda ikili indirilmez.
+- **Arayüz**: Profiller sayfası, kill switch anahtarı, servis durumu, 7 günlük özet,
+  Türkçe/İngilizce güncel metinler; sürüm 2.0.0.
+- **Kurulum**: `install.ps1` / `uninstall.ps1`; servis + Başlat menüsü kısayolu.
+- Bilinen sınırlar: kod imzalama yok, MASQUE yok, .NET Framework 4.8, uygulama düzeyi
+  kill switch.
+
 ## v1.0-C.E — Cable Engine veri düzlemi
 
 - Veri düzlemi **sing-box'tan Cable Engine'e** taşındı (cable.exe --host).

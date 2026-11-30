@@ -80,6 +80,93 @@ namespace NestOfNET.Engine
             catch { }
         }
 
+        // ------------------------------------------------------------- service --
+        public static bool ServiceExists()
+        {
+            try { return Shell.Run("sc", "query " + AppInfo.ServiceName, 10000).ExitCode == 0; }
+            catch { return false; }
+        }
+
+        public static bool ServiceRunning()
+        {
+            try
+            {
+                ProcessResult result = Shell.Run("sc", "query " + AppInfo.ServiceName, 10000);
+                return result.ExitCode == 0 &&
+                       result.StdOut.IndexOf("RUNNING", StringComparison.OrdinalIgnoreCase) >= 0;
+            }
+            catch { return false; }
+        }
+
+        public static bool InstallService()
+        {
+            try
+            {
+                string engine = EnginePath();
+                if (!File.Exists(engine)) { Log.Warn("Servis ikilisi yok: " + engine); return false; }
+                StopService();
+                Shell.Run("sc", "delete " + AppInfo.ServiceName, 15000);
+                string binPath = "\"" + engine + "\" --service";
+                ProcessResult create = Shell.Run("sc",
+                    "create " + AppInfo.ServiceName +
+                    " binPath= " + Shell.Quote(binPath) +
+                    " start= auto DisplayName= " + Shell.Quote("NestOfNET Tunnel") +
+                    " obj= LocalSystem", 30000);
+                if (create.ExitCode != 0)
+                {
+                    Log.Warn("Servis olusturulamadi: " + create.Output);
+                    return false;
+                }
+                Shell.Run("sc", "description " + AppInfo.ServiceName + " " +
+                    Shell.Quote("NestOfNET split tunnel - NestCore service"), 10000);
+                Shell.Run("sc", "failure " + AppInfo.ServiceName +
+                    " reset= 86400 actions= restart/5000/restart/15000/restart/30000", 10000);
+                Shell.Run("sc", "sidtype " + AppInfo.ServiceName + " unrestricted", 10000);
+                Log.Ok("NestOfNET servisi kuruldu");
+                return true;
+            }
+            catch (Exception ex)
+            {
+                Log.Warn("Servis kurulumu: " + ex.Message);
+                return false;
+            }
+        }
+
+        public static bool StartService()
+        {
+            try
+            {
+                if (!ServiceExists()) return false;
+                ProcessResult result = Shell.Run("sc", "start " + AppInfo.ServiceName, 30000);
+                return result.ExitCode == 0 || ServiceRunning();
+            }
+            catch { return false; }
+        }
+
+        public static bool StopService()
+        {
+            try
+            {
+                if (!ServiceExists()) return false;
+                Shell.Run("sc", "stop " + AppInfo.ServiceName, 30000);
+                var watch = Stopwatch.StartNew();
+                while (watch.ElapsedMilliseconds < 20000 && ServiceRunning()) Thread.Sleep(250);
+                return !ServiceRunning();
+            }
+            catch { return false; }
+        }
+
+        public static bool DeleteService()
+        {
+            try
+            {
+                StopService();
+                Shell.Run("sc", "delete " + AppInfo.ServiceName, 15000);
+                return !ServiceExists();
+            }
+            catch { return false; }
+        }
+
         // ------------------------------------------------------------- tasks --
         public static bool TaskExists(string name)
         {
@@ -432,10 +519,34 @@ namespace NestOfNET.Engine
         /// Deploys Cable Engine (cable.exe) and wintun.dll next to the data directory. There is
         /// no download: the engine is shipped with the app, exactly like the old scripts were.
         /// </summary>
+        public static void KillStaleCable()
+        {
+            try
+            {
+                foreach (Process process in Process.GetProcessesByName("cable"))
+                {
+                    try
+                    {
+                        string path = process.MainModule != null ? process.MainModule.FileName : "";
+                        if (string.Equals(path, Paths.CableExePath, StringComparison.OrdinalIgnoreCase))
+                        {
+                            process.Kill();
+                            process.WaitForExit(4000);
+                            Log.Warn("Artık kalan Cable Engine kapatıldı (PID " + process.Id + ")");
+                        }
+                    }
+                    catch { }
+                    finally { try { process.Dispose(); } catch { } }
+                }
+            }
+            catch { }
+        }
+
         public static bool EnsureCable(out string detail)
         {
             detail = "";
             EnsureDataDirectory();
+            KillStaleCable();
             try
             {
                 string source = FindCableSource();
@@ -446,13 +557,16 @@ namespace NestOfNET.Engine
                 }
                 if (needCopy)
                 {
-                    if (string.IsNullOrEmpty(source)) { detail = "cable.exe bulunamadı (dist\\cable.exe bekleniyor)"; return false; }
-                    File.Copy(source, Paths.CableExePath, true);
+                    if (string.IsNullOrEmpty(source)) source = ExtractEmbeddedCable();
+                    if (string.IsNullOrEmpty(source)) { detail = "cable.exe bulunamadı (gomulu motor yok)"; return false; }
+                    if (!string.Equals(Path.GetFullPath(source), Path.GetFullPath(Paths.CableExePath), StringComparison.OrdinalIgnoreCase))
+                        File.Copy(source, Paths.CableExePath, true);
                     Log.Ok("Cable Engine yerleştirildi: " + source);
                 }
                 if (!File.Exists(Paths.WintunPath))
                 {
                     string wintun = FindExistingWintun();
+                    if (string.IsNullOrEmpty(wintun)) wintun = ExtractEmbeddedWintun();
                     if (string.IsNullOrEmpty(wintun)) { detail = "wintun.dll bulunamadı"; return false; }
                     File.Copy(wintun, Paths.WintunPath, true);
                 }
@@ -470,11 +584,11 @@ namespace NestOfNET.Engine
             string[] candidates = new string[]
             {
                 Environment.GetEnvironmentVariable("CABLE_ENGINE_EXE") ?? "",
+                Paths.CableCachePath,
                 Path.Combine(Paths.AppDir, "cable.exe"),
                 Path.Combine(Paths.AppDir, "..", "cable.exe"),
                 Path.Combine(Paths.AppDir, "bin", "cable.exe"),
                 Path.Combine(Paths.AppDir, "..", "..", "cable-engine", "dist", "cable.exe"),
-                @"C:\Users\Administrator\Desktop\cable-engine\dist\cable.exe",
             };
             foreach (string candidate in candidates)
             {
@@ -489,11 +603,57 @@ namespace NestOfNET.Engine
             return "";
         }
 
+        private static string ExtractEmbeddedCable()
+        {
+            try
+            {
+                Directory.CreateDirectory(Paths.EngineCacheDir);
+                using (Stream stream = Assembly.GetExecutingAssembly().GetManifestResourceStream("NestOfNET.CablePayload.exe"))
+                {
+                    if (stream == null) return "";
+                    string temp = Paths.CableCachePath + ".tmp";
+                    using (var file = new FileStream(temp, FileMode.Create, FileAccess.Write, FileShare.None)) stream.CopyTo(file);
+                    if (File.Exists(Paths.CableCachePath)) File.Delete(Paths.CableCachePath);
+                    File.Move(temp, Paths.CableCachePath);
+                }
+                Log.Ok("Gomulu Cable Engine acildi");
+                return Paths.CableCachePath;
+            }
+            catch (Exception ex)
+            {
+                Log.Warn("Gomulu Cable Engine acilamadi: " + ex.Message);
+                return "";
+            }
+        }
+
+        private static string ExtractEmbeddedWintun()
+        {
+            try
+            {
+                Directory.CreateDirectory(Paths.EngineCacheDir);
+                using (Stream stream = Assembly.GetExecutingAssembly().GetManifestResourceStream("NestOfNET.WintunPayload.dll"))
+                {
+                    if (stream == null) return "";
+                    string temp = Paths.WintunCachePath + ".tmp";
+                    using (var file = new FileStream(temp, FileMode.Create, FileAccess.Write, FileShare.None)) stream.CopyTo(file);
+                    if (File.Exists(Paths.WintunCachePath)) File.Delete(Paths.WintunCachePath);
+                    File.Move(temp, Paths.WintunCachePath);
+                }
+                return Paths.WintunCachePath;
+            }
+            catch (Exception ex)
+            {
+                Log.Warn("Gomulu wintun acilamadi: " + ex.Message);
+                return "";
+            }
+        }
+
         public static string FindExistingWintun()
         {
             string[] candidates = new string[]
             {
                 Paths.WintunPath,
+                Paths.WintunCachePath,
                 Path.Combine(Paths.AppDir, "wintun.dll"),
                 Path.Combine(Paths.AppDir, "bin", "wintun.dll"),
                 @"C:\ProgramData\DiscordTunnel\wintun.dll",

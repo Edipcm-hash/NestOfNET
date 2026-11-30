@@ -2,116 +2,122 @@
 
 [![release](https://img.shields.io/github/v/release/Edipcm-hash/NestOfNET)](https://github.com/Edipcm-hash/NestOfNET/releases/latest) [![license](https://img.shields.io/github/license/Edipcm-hash/NestOfNET)](LICENSE)
 
-**Tek yuva, tüm bağlantılar.** WarpCord (Discord tüneli) ve NetCord (tarayıcı tüneli)
-tek uygulamada birleşti: Discord, varsayılan tarayıcı ve eklediğin uygulamalar aynı
-tünelden geçer; geri kalan her şey normal hattında kalır.
+**English** | **[Türkçe](README.tr.md)**
 
-Windows 10/11 (64-bit), yönetici hakkı ve internet yeterli. **PowerShell motoru, Python
-ve .NET SDK gerekmez.** Motor C# ile yazılmış kalıcı bir gözcü süreçtir.
+**One nest, every connection.** WarpCord (the Discord tunnel) and NetCord (the browser
+tunnel) are now one application: Discord, your default browser and the apps you add share
+a single tunnel, while everything else keeps its normal route.
 
-![Genel Bakış](docs/ui-dashboard.png)
+Windows 10/11 (64-bit), administrator rights and an internet connection are enough.
+**No PowerShell engine, no Python, no .NET SDK.** The engine is a persistent, compiled C#
+supervisor.
 
-## Neden yeni bir uygulama?
+![Overview](docs/ui-en.png)
 
-Eski iki uygulama aynı işi iki farklı yerde yapıyordu: WarpCord yalnızca Discord'u,
-NetCord yalnızca tarayıcıyı tünelliyordu; ikisi aynı anda çalışamıyordu. NestOfNET bunları
-tek kapsam modelinde birleştirir ve kontrol düzlemini baştan yazar:
+## Why a new application?
 
-- **Tek tık, tek tünel** — Discord + tarayıcı + istediğin uygulamalar; çakışan görev yok.
-- **NestCore** — PowerShell yerine derlenmiş C# motor; 1 saniyelik canlı durum, süreç
-  gözcüsü, otomatik yeniden başlatma ve WARP→DPI yedekleme.
-- **Yeni arayüz** — eski terminal temaları değil: aurora renkleri, cam kartlar, çizilen
-  durum orbu, canlı trafik grafiği, komut paleti ve beş sayfa.
-- **Tek kurulum, tek veri** — `C:\ProgramData\NestOfNET`; WarpCord/NetCord verileri
-  okunur, bağlanırken görevleri duraklatılır, kesince geri açılır; hiçbiri silinmez.
+The two older apps did the same job in two places: WarpCord tunneled only Discord, NetCord
+tunneled only the browser, and the two could not run at the same time. NestOfNET merges
+them into one scope model and rewrites the control plane:
 
-## Hızlı başlangıç
+- **One click, one tunnel** — Discord + browser + your own apps; no competing tasks.
+- **NestCore** — a compiled C# engine instead of PowerShell; one-second live status, a
+  process watchdog, automatic restarts and WARP→DPI fallback.
+- **New interface** — not the old terminal themes: aurora colours, glass cards, a drawn
+  status orb, a live traffic graph, a command palette and five pages.
+- **One install, one data directory** — `C:\ProgramData\NestOfNET`; WarpCord/NetCord data is
+  read, their scheduled tasks are paused while NestOfNET runs and re-enabled on disconnect.
+  None of their data is deleted.
 
-**Hazır ikili:** [NestOfNET.exe](https://github.com/Edipcm-hash/NestOfNET/releases/latest/download/NestOfNET.exe) · [tek dosyalık zip](https://github.com/Edipcm-hash/NestOfNET/releases/latest/download/NestOfNET-1.0.0-win64.zip)
+## Quick start
 
+**Ready binaries:** [NestOfNET.exe](https://github.com/Edipcm-hash/NestOfNET/releases/latest/download/NestOfNET.exe) · [single-file zip](https://github.com/Edipcm-hash/NestOfNET/releases/latest/download/NestOfNET-1.0.0-win64.zip)
 
-1. `dist\NestOfNET.exe` dosyasını aç (veya `NestOfNET.bat`).
-2. **Kur ve Bağlan**'a bas, UAC'ı onayla. Motor ikilileri hazırlar, ücretsiz WARP
-   cihazını kaydeder (veya eski kurulumdan devralır), uçları sınar ve çalışan modu seçer.
-3. Discord'u ve tarayıcı sekmelerini yenile (**Ctrl+F5**).
-4. Durdurmak için **Bağlantıyı Kes**. Kurulum yerinde kalır; tek tıkla geri açılır.
+1. Open `dist\NestOfNET.exe` (or `NestOfNET.bat`).
+2. Press **Install & Connect**, accept the UAC prompt. The engine prepares its binaries,
+   registers a free WARP device (or adopts the one from an older install), probes endpoints
+   and selects the working mode.
+3. Refresh Discord and your browser tabs (**Ctrl+F5**).
+4. Press **Disconnect** to stop. The installation stays in place; one click brings it back.
 
-| Ne | Dosya |
+| What | File |
 |---|---|
-| Arayüz + tek tık | `dist\NestOfNET.exe` |
-| Motor (konsol) | `dist\NestOfNET.Engine.exe` |
-| Durum / Onar / Kaldır | `durum.bat` / `onar.bat` / `kaldir.bat` |
-| Tarayıcı tespiti | `tespit.bat` |
+| UI + one-click | `dist\NestOfNET.exe` |
+| Engine (console) | `dist\NestOfNET.Engine.exe` |
+| Status / Repair / Uninstall | `durum.bat` / `onar.bat` / `kaldir.bat` |
+| Browser detection | `tespit.bat` |
 
-## Arayüz
+## Interface
 
-| Kapsam | Ağ |
+| Scope | Network |
 |---|---|
-| ![Kapsam](docs/ui-scope.png) | ![Ağ](docs/ui-network.png) |
+| ![Scope](docs/ui-scope.png) | ![Network](docs/ui-network.png) |
 
-| Günlük | Ayarlar |
+| Logs | Settings |
 |---|---|
-| ![Günlük](docs/ui-logs.png) | ![Ayarlar](docs/ui-settings.png) |
+| ![Logs](docs/ui-logs.png) | ![Settings](docs/ui-settings.png) |
 
-- **Genel Bakış** — durum orbu, tek düğme, gecikme/indirme/yükleme/çıkış IP, 60 saniyelik
-  trafik grafiği, sağlayıcı, kapsam özeti ve canlı olay zaman çizgisi.
-- **Kapsam** — Discord, varsayılan tarayıcı (gerçek simgesiyle) ve özel uygulamalar;
-  tek tek aç/kapat, dosyadan uygulama ekle, tarayıcıyı yeniden tespit et, tümünü tünelle.
-- **Ağ** — Otomatik/WARP/DPI modu, uç testi, TUN/DNS/parçalayıcı bilgileri, tanılama.
-- **Günlük** — Motor / Tünel / Parçalayıcı / Koruyucu sekmeleri, arama, kopyala, temizle.
-- **Ayarlar** — dil (Türkçe/English), açılışta bağlan, otomatik yedek motor, tepsi,
-  bildirimler, kısayol, veri klasörü, sayaç sıfırlama, tanı paketi, güncelleme denetimi.
+- **Overview** — status orb, one primary button, latency/download/upload/exit IP, a 60-second
+  traffic chart, provider, scope summary and a live event timeline.
+- **Scope** — Discord, the default browser (with its real icon) and custom apps; toggle each
+  one, add an app from a file, re-detect the browser, or tunnel everything.
+- **Network** — Automatic/WARP/DPI mode, endpoint test, TUN/DNS/fragmenter details and
+  diagnostics.
+- **Logs** — Engine / Tunnel / Fragmenter / Guardian tabs, search, copy, clear.
+- **Settings** — language (Türkçe/English), connect at startup, automatic fallback engine,
+  tray, notifications, Start menu shortcut, data folder, reset counters, diagnostics bundle
+  and update check.
 
-`Ctrl+K` komut paleti, `Ctrl+,` ayarlar, `F5` yenileme. Tepsi simgesi durum rengini taşır;
-pencere kapatılınca tepsiye iner (ayarlardan kapatılabilir).
+`Ctrl+K` opens the command palette, `Ctrl+,` opens settings, `F5` refreshes. The tray icon
+carries the state colour; closing the window minimises to the tray (can be disabled).
 
-## İki motor, tek kapsam
+## Two engines, one scope
 
-| Mod | Ne zaman | IP gizlenir | Kapsam |
+| Mode | When | IP hidden | Scope |
 |---|---|---|---|
-| `warp` | Cloudflare WARP TLS taşıyorsa | Evet | Seçili süreçlerin TCP + UDP trafiği |
-| `dpi` | WARP engelliyse (Superonline vb.) | Hayır | Seçili süreçlerin TCP trafiği; TLS ClientHello parçalanır |
-| `auto` | Varsayılan | Duruma göre | Uçlar gerçekten TLS taşıyor mu diye ölçer, taşımıyorsa DPI'a düşer |
+| `warp` | Cloudflare WARP carries TLS | Yes | TCP + UDP of the selected processes |
+| `dpi` | WARP is blocked (Superonline etc.) | No | TCP of the selected processes; the TLS ClientHello is fragmented |
+| `auto` | Default | Depends | Probes whether endpoints really carry TLS, falls back to DPI if not |
 
-DPI modu TLS el sıkışmasını birden çok TLS kaydına böler (RFC 8446 izin verir); DPI
-`discord.com`u tek kayıtta göremez. Sürücü gerekmez, IP gizlenmez. QUIC (UDP/443) proxy'den
-geçemediği için reddedilir; tarayıcı otomatik TCP'ye düşer.
+DPI splits the TLS handshake across multiple TLS records (RFC 8446 allows this), so a DPI
+box cannot see `discord.com` in a single record. No driver is required and the IP is not
+hidden. QUIC (UDP/443) cannot traverse the local proxy, so browsers fall back to TCP.
 
-WARP modunda motorun kendi gecikme/IP ölçümü de tünelden geçer: `diag-in` adlı loopback
-mixed inbound, tünel içi DoH ile çözümleme yapar; zehirli sistem DNS'i sağlıklı tüneli
-bozuk göstermez.
+In WARP mode the engine's own latency/IP probes also travel through the tunnel: a loopback
+mixed inbound called `diag-in` resolves through tunnel-side DoH, so a poisoned system DNS
+cannot make a healthy tunnel look broken.
 
-## Motor (NestCore)
+## Engine (NestCore)
 
 ```
 NestOfNET.Engine.exe --host
-  ├─ kontrol API 127.0.0.1:9098  (yalnız loopback, jetonlu)
-  ├─ sing-box 1.14.4             (TUN + WireGuard / frag)
-  ├─ parçalayıcı (aynı exe --frag)
-  ├─ 2 sn gözcü: süreç/TUN/DNS/API, yeniden başlatma, WARP→DPI yedekleme
-  ├─ Clash API: canlı trafik, süreç bazlı ilk 5
+  ├─ control API 127.0.0.1:9098   (loopback only, token-protected)
+  ├─ sing-box 1.14.4              (TUN + WireGuard / fragmenter)
+  ├─ fragmenter                   (same exe --frag)
+  ├─ 2s watchdog: process/TUN/DNS/API, restarts, WARP→DPI fallback
+  ├─ Clash API: live traffic, top 5 processes
   └─ state.json + events.jsonl + stats.json
 ```
 
-| Eski uygulamalar | NestOfNET |
+| Old apps | NestOfNET |
 |---|---|
-| PowerShell 5.1, her işlemde yeni süreç | derlenmiş C# motor, tek kalıcı host |
-| durum için `status.ps1` (~300–900 ms) | HTTP `/v1/status` (< 5 ms) |
-| her işlemde UAC | UAC yalnız kurulumda; sonrası host komutu |
-| 5 dakikalık zamanlanmış onarım | 2 saniyelik gözcü + 5 dakikalık guard |
-| `warp-frag.exe` kurulumda derlenir | parçalayıcı motorun içinde, derleme yok |
+| PowerShell 5.1, a new process per call | compiled C# engine, one persistent host |
+| `status.ps1` per poll (~300–900 ms) | HTTP `/v1/status` (< 5 ms) |
+| UAC on every action | UAC only at install; later actions are host commands |
+| 5-minute scheduled repair | 2-second watchdog + 5-minute guard task |
+| `warp-frag.exe` compiled at install | fragmenter lives inside the engine, no compiler needed |
 
-Zamanlanmış görevler: `NestOfNETHost` (açılışta SYSTEM), `NestOfNETGuard` (5 dakikada bir).
-Görevler silinmeden önce WarpCord (`DiscordOnlyTunnel`, `WarpCordFrag`, `WarpCordHeal`) ve
-NetCord (`NetCordTunnel`, `NetCordFrag`, `NetCordHeal`) görevleri duraklatılır; kesme ve
-kaldırmada geri açılır. Eski veri klasörlerine dokunulmaz.
+Scheduled tasks: `NestOfNETHost` (at startup, SYSTEM) and `NestOfNETGuard` (every 5
+minutes). Before those are installed, WarpCord (`DiscordOnlyTunnel`, `WarpCordFrag`,
+`WarpCordHeal`) and NetCord (`NetCordTunnel`, `NetCordFrag`, `NetCordHeal`) tasks are paused;
+they are re-enabled on disconnect and uninstall. Their data folders are never modified.
 
-Ayrıntılı sözleşme: [ARCHITECTURE.md](ARCHITECTURE.md).
+Detailed contract: [ARCHITECTURE.md](ARCHITECTURE.md).
 
-## Komut satırı
+## Command line
 
 ```bat
-NestOfNET.exe                                  :: arayüz
+NestOfNET.exe                                  :: UI
 NestOfNET.exe --render ui.png --page dashboard --demo
 NestOfNET.exe --smoke | --selftest
 NestOfNET.exe --exec status|connect|disconnect|repair
@@ -122,72 +128,73 @@ NestOfNET.Engine.exe --detect [--json] | --diagnose [--json] | --test-endpoints
 NestOfNET.Engine.exe --selftest | --version
 ```
 
-Çıkış kodları: `0` ok · `2` kullanım · `3` yönetici · `4` tarayıcı yok · `5` indirme ·
-`6` config · `7` çalışma zamanı · `8` zaten çalışıyor · `9` kurulu değil.
+Exit codes: `0` ok · `2` usage · `3` administrator required · `4` no browser · `5`
+download/build · `6` config · `7` runtime · `8` already running · `9` not installed.
 
-Kontrol API'si (GUI ve otomasyon için):
+Control API (used by the UI and automation):
 
 | | |
 |---|---|
-| `GET /v1/status` | tam durum anlık görüntüsü |
-| `GET /v1/scope` | düzenlenebilir kapsam |
-| `GET /v1/traffic` | 60 saniyelik trafik örnekleri |
-| `GET /v1/events?after=N` | olay akışı |
-| `GET /v1/logs?name=host\|tunnel\|frag\|guard` | günlük kuyruğu |
+| `GET /v1/status` | full status snapshot |
+| `GET /v1/scope` | editable scope |
+| `GET /v1/traffic` | 60 seconds of traffic samples |
+| `GET /v1/events?after=N` | event stream |
+| `GET /v1/logs?name=host\|tunnel\|frag\|guard` | log tail |
 | `POST /v1/command` | connect / disconnect / repair / set-mode / set-scope / diagnose / test-endpoints / clear-stats / set-settings / shutdown |
 
-## Doğrulama
+## Verification
 
-Bu makinede (Windows 11 25H2, Brave, Türk Telekom hattı):
+On this machine (Windows 11 25H2, Brave, Turkish ISP line):
 
-- Motor `--selftest`: **72/72** (JSON, X25519 RFC 7748 vektörü, kapsam, config, TLS
-  parçalama, uç sıralama, ayarlar).
-- Arayüz `--selftest`: **29/29**; duman testi: **0**.
-- `--connect --mode dpi`: TUN `NestOfNET` Up, Discord API tünel içinden **~90 ms**, çıkış
-  IP gerçek hat (DPI IP gizlemez).
-- `--connect --mode auto`: WARP ucu **162.159.192.2:2408**, Discord **78 ms**, çıkış IP
-  **104.28.249.207** (Cloudflare), WARP hesabı eski kurulumdan devralındı.
-- Gözcü testi: `sing-box` süreci öldürüldü → 1 saniye içinde yeniden başlatıldı, tünel
-  **connected/healthy** kaldı, `events.jsonl`'a onarım yazıldı.
-- WarpCord görevleri bağlanırken `Disabled`, kesme/kaldırmada yeniden `Running` oldu.
+- Engine `--selftest`: **72/72** (JSON, X25519 RFC 7748 vectors, scope, config, TLS
+  fragmentation, endpoint ordering, settings).
+- UI `--selftest`: **29/29**; smoke test: **0**.
+- Contract tests: **28/28**.
+- `--connect --mode dpi`: TUN `NestOfNET` Up, Discord API **~90 ms** through the tunnel,
+  exit IP is the real line (DPI does not hide the IP).
+- `--connect --mode auto`: WARP endpoint **162.159.192.2:2408**, Discord **78 ms**, exit IP
+  **104.28.249.207** (Cloudflare); the WARP account was adopted from the old install.
+- Watchdog: the `sing-box` process was killed → restarted within one second, the tunnel
+  stayed **connected/healthy**, and a repair event was written to `events.jsonl`.
+- WarpCord tasks became `Disabled` while connected and `Running` again after
+  disconnect/uninstall.
 
-## Dosyalar
+## Files
 
-| Dosya | Görev |
+| File | Purpose |
 |---|---|
-| `dist\NestOfNET.exe` | Arayüz — tek dosya, motoru içinde taşır |
-| `dist\NestOfNET.Engine.exe` | NestCore konsol motoru |
-| `engine\src\*.cs` | Motor: JSON, X25519/WARP, kapsam, config, supervisor, frag, tanılama |
-| `gui\src\*.cs`, `*.xaml` | WPF arayüzü (runtime XAML, özel çizim denetimleri) |
-| `build.ps1` | Derleme + selftest + duman + render |
-| `test\` | Sözleşme/regresyon testleri (PowerShell) |
-| `docs\` | Ekran görüntüleri |
+| `dist\NestOfNET.exe` | UI — one file, carries the engine inside |
+| `dist\NestOfNET.Engine.exe` | NestCore console engine |
+| `engine\src\*.cs` | Engine: JSON, X25519/WARP, scope, config, supervisor, frag, diagnostics |
+| `gui\src\*.cs`, `*.xaml` | WPF interface (runtime XAML, custom-drawn controls) |
+| `build.ps1` | Build + selftest + smoke + render |
+| `test\` | Contract/regression tests (PowerShell) |
+| `docs\` | Screenshots |
 
-Kurulumun sisteme dokunduğu yerler: `C:\ProgramData\NestOfNET` (ikililer, config, loglar),
-`NestOfNETHost` ve `NestOfNETGuard` görevleri, `NestOfNET` TUN adaptörü ve güvenlik duvarı
-izinleri. Sistem DNS'i değiştirilmez (DPI modunda tünel içi DoH kullanılır).
+System touch points: `C:\ProgramData\NestOfNET` (binaries, config, logs), the
+`NestOfNETHost` and `NestOfNETGuard` tasks, the `NestOfNET` TUN adapter and firewall rules.
+System DNS is not changed; DPI mode resolves through tunnel-side DoH.
 
-## Derleme
+## Build
 
-Windows ile gelen C# derleyicisi yeterlidir (imzalama: `build.ps1 -Certificate ...`):
+The C# compiler that ships with Windows is enough (signing: `build.ps1 -Certificate ...`):
 
 ```bat
 powershell -ExecutionPolicy Bypass -File build.ps1 -Smoke
 powershell -ExecutionPolicy Bypass -File build.ps1 -Render docs
 ```
 
-## Sınırlar
+## Limitations
 
-- Smart App Control imzasız `sing-box.exe`/motoru engelleyebilir; kalıcı çözüm imzalamaktır.
-- DPI modu IP gizlemez; WARP çıkışı Cloudflare'dir ve bazı servisler bu IP'yi reddedebilir.
-- Varsayılan tarayıcı değişirse yeniden tespit etmek gerekir.
-- Aynı anda iki otomatik yönlendirmeli TUN çalışamaz; NestOfNET eski uygulamaları devralır.
+- Smart App Control may block unsigned `sing-box.exe` / engine binaries; signing is the
+  permanent fix.
+- DPI mode does not hide your IP; WARP exits through Cloudflare and some services reject
+  that IP.
+- Changing the default browser requires a re-detect.
+- Two auto-route TUN devices cannot coexist; NestOfNET takes over from the older apps.
 
-## Sorumluluk reddi
+## Disclaimer
 
-Kendi kullanımın için geliştirildi; kendi riskinle ve bulunduğun yerin yasalarına uygun
-kullan. Discord, Cloudflare veya Brave/Google/Mozilla ile bağlantılı değildir. WARP ücretsiz
-bir Cloudflare servisidir, çalışma garantisi yoktur. MIT lisanslı.
-
-
-
+Built for personal use; use it at your own risk and in compliance with the laws where you
+are. Not affiliated with Discord, Cloudflare or Brave/Google/Mozilla. WARP is a free
+Cloudflare service with no availability guarantee. MIT licensed.

@@ -1,5 +1,7 @@
 # NestOfNET
 
+[![release](https://img.shields.io/github/v/release/Edipcm-hash/NestOfNET)](https://github.com/Edipcm-hash/NestOfNET/releases/latest) [![license](https://img.shields.io/github/license/Edipcm-hash/NestOfNET)](LICENSE)
+
 **Tek yuva, tüm bağlantılar.** WarpCord (Discord tüneli) ve NetCord (tarayıcı tüneli)
 tek uygulamada birleşti: Discord, varsayılan tarayıcı ve eklediğin uygulamalar aynı
 tünelden geçer; geri kalan her şey normal hattında kalır.
@@ -24,6 +26,9 @@ tek kapsam modelinde birleştirir ve kontrol düzlemini baştan yazar:
   okunur, bağlanırken görevleri duraklatılır, kesince geri açılır; hiçbiri silinmez.
 
 ## Hızlı başlangıç
+
+**Hazır ikili:** [NestOfNET.exe](https://github.com/Edipcm-hash/NestOfNET/releases/latest/download/NestOfNET.exe) · [tek dosyalık zip](https://github.com/Edipcm-hash/NestOfNET/releases/latest/download/NestOfNET-1.0.0-win64.zip)
+
 
 1. `dist\NestOfNET.exe` dosyasını aç (veya `NestOfNET.bat`).
 2. **Kur ve Bağlan**'a bas, UAC'ı onayla. Motor ikilileri hazırlar, ücretsiz WARP
@@ -183,5 +188,6 @@ powershell -ExecutionPolicy Bypass -File build.ps1 -Render docs
 Kendi kullanımın için geliştirildi; kendi riskinle ve bulunduğun yerin yasalarına uygun
 kullan. Discord, Cloudflare veya Brave/Google/Mozilla ile bağlantılı değildir. WARP ücretsiz
 bir Cloudflare servisidir, çalışma garantisi yoktur. MIT lisanslı.
+
 
 

@@ -409,7 +409,6 @@ namespace NestOfNET.Engine
                 Path.Combine(Paths.AppDir, "..", "bin", "sing-box.exe"),
                 @"C:\ProgramData\DiscordTunnel\sing-box.exe",
                 @"C:\ProgramData\NetCord\sing-box.exe",
-                @"C:\Users\Administrator\Desktop\WarpCord\netcord\bin\sing-box.exe"
             };
             foreach (string candidate in candidates)
             {
@@ -438,7 +437,6 @@ namespace NestOfNET.Engine
                 Path.Combine(Paths.AppDir, "bin", "wintun.dll"),
                 @"C:\ProgramData\DiscordTunnel\wintun.dll",
                 @"C:\ProgramData\NetCord\wintun.dll",
-                @"C:\Users\Administrator\Desktop\WarpCord\netcord\bin\wintun.dll"
             };
             foreach (string candidate in candidates)
             {
@@ -634,3 +632,4 @@ namespace NestOfNET.Engine
         }
     }
 }
+

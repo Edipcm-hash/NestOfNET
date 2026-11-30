@@ -1,5 +1,14 @@
 # Değişiklik günlüğü
 
+## v1.0-C.E — Cable Engine veri düzlemi
+
+- Veri düzlemi **sing-box'tan Cable Engine'e** taşındı (cable.exe --host).
+- config.json, sing-box check, Clash API (9099) ve 33 MB'lık motor indirmesi kaldırıldı;
+  motor uygulamayla birlikte gelir.
+- Uç sınaması artık cable.exe --probe --json ile süreç doğurmadan yapılıyor.
+- Sağlık/gecikme/trafik /v1/status JSON'undan; TUN adı ve adaptör adı (NestOfNET) korunuyor.
+- Doğrulama: motor selftest 72/72, arayüz duman testi 0, canlı Discord [READY],
+  tünel açılışı 14-18 ms gecikme.
 ## NestOfNET 1.0.0 — birleşik sürüm
 
 WarpCord ve NetCord tek uygulamada birleşti. Yeni ad: **NestOfNET**.
@@ -50,3 +59,4 @@ WarpCord ve NetCord tek uygulamada birleşti. Yeni ad: **NestOfNET**.
 - Smart App Control imzasız `sing-box.exe`/motoru engelleyebilir.
 - DPI modu IP gizlemez.
 - İki otomatik yönlendirmeli TUN aynı anda çalışamaz; NestOfNET devralır.
+

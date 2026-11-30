@@ -428,6 +428,67 @@ namespace NestOfNET.Engine
             return "";
         }
 
+        /// <summary>
+        /// Deploys Cable Engine (cable.exe) and wintun.dll next to the data directory. There is
+        /// no download: the engine is shipped with the app, exactly like the old scripts were.
+        /// </summary>
+        public static bool EnsureCable(out string detail)
+        {
+            detail = "";
+            EnsureDataDirectory();
+            try
+            {
+                string source = FindCableSource();
+                bool needCopy = !File.Exists(Paths.CableExePath);
+                if (!needCopy && !string.IsNullOrEmpty(source))
+                {
+                    try { needCopy = File.GetLastWriteTimeUtc(source) > File.GetLastWriteTimeUtc(Paths.CableExePath).AddSeconds(1); } catch { }
+                }
+                if (needCopy)
+                {
+                    if (string.IsNullOrEmpty(source)) { detail = "cable.exe bulunamadı (dist\\cable.exe bekleniyor)"; return false; }
+                    File.Copy(source, Paths.CableExePath, true);
+                    Log.Ok("Cable Engine yerleştirildi: " + source);
+                }
+                if (!File.Exists(Paths.WintunPath))
+                {
+                    string wintun = FindExistingWintun();
+                    if (string.IsNullOrEmpty(wintun)) { detail = "wintun.dll bulunamadı"; return false; }
+                    File.Copy(wintun, Paths.WintunPath, true);
+                }
+                return true;
+            }
+            catch (Exception ex)
+            {
+                detail = "motor hazırlanamadı: " + ex.Message;
+                return false;
+            }
+        }
+
+        public static string FindCableSource()
+        {
+            string[] candidates = new string[]
+            {
+                Environment.GetEnvironmentVariable("CABLE_ENGINE_EXE") ?? "",
+                Path.Combine(Paths.AppDir, "cable.exe"),
+                Path.Combine(Paths.AppDir, "..", "cable.exe"),
+                Path.Combine(Paths.AppDir, "bin", "cable.exe"),
+                Path.Combine(Paths.AppDir, "..", "..", "cable-engine", "dist", "cable.exe"),
+                @"C:\Users\Administrator\Desktop\cable-engine\dist\cable.exe",
+            };
+            foreach (string candidate in candidates)
+            {
+                if (string.IsNullOrEmpty(candidate)) continue;
+                try
+                {
+                    string full = Path.GetFullPath(candidate);
+                    if (File.Exists(full)) return full;
+                }
+                catch { }
+            }
+            return "";
+        }
+
         public static string FindExistingWintun()
         {
             string[] candidates = new string[]
@@ -632,4 +693,5 @@ namespace NestOfNET.Engine
         }
     }
 }
+
 

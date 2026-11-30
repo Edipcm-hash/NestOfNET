@@ -59,8 +59,7 @@ namespace NestOfNET.Engine
                 }
                 if (ConsoleEnabled)
                 {
-                    try { Console.WriteLine("NEST " + line); }
-                    catch { }
+                    try { Console.WriteLine("NEST " + line); } catch { }
                 }
             }
         }
@@ -126,9 +125,13 @@ namespace NestOfNET.Engine
         public bool Ok { get { return Probe != null && Probe.Ok; } }
     }
 
+    /// <summary>
+    /// Endpoint selection now runs inside Cable Engine (`--probe --json`): a handshake plus a
+    /// DNS query through the tunnel, no process per candidate and no sing-box probe config.
+    /// </summary>
     internal static class EndpointSelector
     {
-        public static EndpointSelection Select(WarpAccount account, string singBoxPath, int maxCandidates, int budgetSeconds)
+        public static EndpointSelection Select(WarpAccount account, string unusedPath, int maxCandidates, int budgetSeconds)
         {
             var selection = new EndpointSelection();
             if (account == null || !account.IsComplete)
@@ -136,101 +139,40 @@ namespace NestOfNET.Engine
                 selection.Error = "WARP hesabı yok";
                 return selection;
             }
-            List<EndpointCandidate> candidates = Warp.Candidates(account, maxCandidates);
-            if (candidates.Count == 0)
+            Log.Step("WARP uçları deneniyor (Cable Engine)");
+            List<EndpointProbe> probes = ProbeAll(maxCandidates, budgetSeconds);
+            foreach (EndpointProbe probe in probes)
             {
-                selection.Error = "uç adayı yok";
-                return selection;
-            }
-
-            Log.Step("WARP uçları deneniyor (" + candidates.Count + " aday)");
-            var watch = Stopwatch.StartNew();
-            int successes = 0;
-            foreach (EndpointCandidate candidate in candidates)
-            {
-                if (watch.Elapsed.TotalSeconds > budgetSeconds)
-                {
-                    Log.Warn("Uç süresi doldu, kalan adaylar atlandı");
-                    break;
-                }
-                Log.Info("uç deneniyor: " + candidate.Address + ":" + candidate.Port);
-                EndpointProbe probe = Probe(account, candidate, singBoxPath, 1, 5);
-                if (probe.Ok)
-                {
-                    Log.Ok(probe.Address + ":" + probe.Port + " -> " + probe.Ms + " ms");
-                    successes++;
-                    if (selection.Probe == null || probe.Ms < selection.Probe.Ms) selection.Probe = probe;
-                    if (selection.Probe.Ms <= 1200 || successes >= 3) break;
-                }
-                else
-                {
-                    Log.Warn(probe.Address + ":" + probe.Port + " -> yok (" + probe.Detail + ")");
-                }
+                if (!probe.Ok) continue;
+                if (selection.Probe == null || probe.Ms < selection.Probe.Ms) selection.Probe = probe;
             }
             if (selection.Probe == null) selection.Error = "çalışan WARP ucu bulunamadı";
+            else Log.Ok(selection.Probe.Address + ":" + selection.Probe.Port + " -> " + selection.Probe.Ms + " ms");
             return selection;
         }
 
-        public static List<EndpointProbe> TestAll(WarpAccount account, string singBoxPath, int maxCandidates, bool quick)
+        public static List<EndpointProbe> TestAll(WarpAccount account, string unusedPath, int maxCandidates, bool quick)
         {
-            var results = new List<EndpointProbe>();
-            if (account == null || !account.IsComplete) return results;
-            foreach (EndpointCandidate candidate in Warp.Candidates(account, maxCandidates))
-            {
-                results.Add(Probe(account, candidate, singBoxPath, 1, quick ? 4 : 5));
-            }
-            return results;
+            return ProbeAll(maxCandidates, quick ? 6 : 12);
         }
 
-        private static EndpointProbe Probe(WarpAccount account, EndpointCandidate candidate, string singBoxPath, int attempts, int timeoutSec)
+        private static List<EndpointProbe> ProbeAll(int maxCandidates, int timeoutSeconds)
         {
-            var probe = new EndpointProbe { Address = candidate.Address, Port = candidate.Port, Label = candidate.Label };
-            if (attempts < 1) attempts = 1;
-
-            for (int attempt = 0; attempt < attempts; attempt++)
+            var results = new List<EndpointProbe>();
+            if (!File.Exists(Paths.AccountPath)) return results;
+            List<CableClient.ProbeResult> raw = CableClient.Probe(Paths.CableExePath, Paths.AccountPath, maxCandidates, timeoutSeconds);
+            foreach (CableClient.ProbeResult item in raw)
             {
-                int listenPort = Network.FreeTcpPort(0);
-                string workDir = Path.Combine(Path.GetTempPath(), "nest-probe-" + Guid.NewGuid().ToString("N").Substring(0, 8));
-                Directory.CreateDirectory(workDir);
-                string configPath = Path.Combine(workDir, "probe.json");
-                string logPath = Path.Combine(workDir, "probe.log");
-                Process process = null;
-                try
-                {
-                    JsonObject config = ConfigBuilder.Probe(account, candidate, listenPort, logPath);
-                    if (!ConfigBuilder.Write(configPath, config)) { probe.Detail = "config"; continue; }
-                    Log.Info("probe: sing-box başlatılıyor " + candidate.Address + ":" + candidate.Port + " port " + listenPort);
-                    process = Shell.StartHidden(singBoxPath, "run -c " + Shell.Quote(configPath));
-                    if (!Network.WaitForTcp("127.0.0.1", listenPort, 6000))
-                    {
-                        Log.Warn("probe: mixed inbound açılmadı");
-                        probe.Detail = "sing-box başlamadı";
-                        continue;
-                    }
-                    Log.Info("probe: bağlantı denenecek");
-                    WebResult web = Web.GetViaProxyBounded("https://discord.com/api/v9/gateway", listenPort, timeoutSec);
-                    Log.Info("probe: sonuç ok=" + web.Ok + " ms=" + web.Ms + " hata=" + web.Error);
-                    probe.Ok = web.Ok && web.Body.IndexOf("gateway", StringComparison.OrdinalIgnoreCase) >= 0;
-                    probe.Ms = (int)web.Ms;
-                    probe.Detail = probe.Ok ? "TLS + HTTP OK" : (string.IsNullOrEmpty(web.Error) ? "yanıt beklenmedik" : web.Error);
-                    probe.Kind = probe.Ok ? "ok" : "http";
-                    if (probe.Ok) return probe;
-                }
-                catch (Exception ex)
-                {
-                    probe.Detail = ex.Message;
-                }
-                finally
-                {
-                    if (process != null && !process.HasExited)
-                    {
-                        try { process.Kill(); process.WaitForExit(2000); } catch { }
-                    }
-                    try { if (Directory.Exists(workDir)) Directory.Delete(workDir, true); } catch { }
-                }
-                Thread.Sleep(150);
+                var probe = new EndpointProbe();
+                probe.Address = item.Address;
+                probe.Port = item.Port;
+                probe.Ok = item.Ok;
+                probe.Ms = item.Ok ? (item.HandshakeMs > 0 ? item.HandshakeMs : 0) + (item.DnsMs > 0 ? item.DnsMs : 0) : -1;
+                probe.Kind = item.Ok ? "ok" : "http";
+                probe.Detail = item.Ok ? ("TLS + DNS OK · " + item.Answer) : item.Error;
+                results.Add(probe);
             }
-            return probe;
+            return results;
         }
     }
 
@@ -240,8 +182,6 @@ namespace NestOfNET.Engine
         public EndpointCandidate Endpoint;
         public WarpAccount Account;
         public ScopeConfig Scope;
-        public Process SingBox;
-        public Process Frag;
         public int FragPort;
         public int DiagPort;
         public int ClashPort;
@@ -253,7 +193,8 @@ namespace NestOfNET.Engine
         public int LatencyMs = -1;
         public string LastError = "";
         public string LastHealthDetail = "";
-        public string ConfigPath = "";
+        public CableClient Client;
+        public CableStatus Status;
 
         public bool IsWarp { get { return EffectiveMode == "warp"; } }
         public long UptimeSeconds
@@ -279,18 +220,15 @@ namespace NestOfNET.Engine
             Stop(false, settings);
             Scope = scope;
             Scope.Validate();
-            Progress.Stage("hazırlık", "Motor ikilileri denetleniyor");
+
+            Progress.Stage("hazırlık", "Cable Engine hazırlanıyor");
             string detail;
-            if (!SystemAccess.EnsureBinaries(true, out detail))
+            if (!SystemAccess.EnsureCable(out detail))
             {
                 LastError = detail;
                 return false;
             }
-            string singBox = Paths.SingBoxPath;
 
-            // Nothing else may hold an auto-route TUN while we probe WARP endpoints:
-            // WarpCord/NetCord would capture our probe traffic and make a good endpoint
-            // look dead. Pause them before any network probe; restore if we fail.
             bool pausedHere = false;
             bool hadPaused = settings.PausedApps != null && settings.PausedApps.Count > 0;
             bool oldAppsRunning = SystemAccess.OldAppsRunning();
@@ -314,40 +252,22 @@ namespace NestOfNET.Engine
                 account = Warp.EnsureAccount(false, false);
                 if (account != null)
                 {
-                    EndpointCandidate forced = ParseEndpoint(endpointOverride);
-                    if (forced != null)
+                    Progress.Stage("uç", "Uçlar Cable Engine ile sınanıyor");
+                    EndpointSelection selection = EndpointSelector.Select(account, Paths.CableExePath, 4, 20);
+                    if (selection.Ok)
                     {
-                        EndpointProbe probe = EndpointSelector.TestAll(account, singBox, 12, false).Find(
-                            delegate(EndpointProbe p) { return p.Address == forced.Address && p.Port == forced.Port; });
-                        if (probe != null && probe.Ok)
-                        {
-                            chosen = probe;
-                            mode = "warp";
-                        }
-                        else
-                        {
-                            Log.Warn("Sabitlenen uç yanıt vermedi, otomatik seçime dönülüyor");
-                        }
+                        chosen = selection.Probe;
+                        mode = "warp";
                     }
-                    if (chosen == null)
+                    else if (mode == "warp")
                     {
-                        Progress.Stage("uç", "Uçlar sınanıyor");
-                        EndpointSelection selection = EndpointSelector.Select(account, singBox, 2, 15);
-                        if (selection.Ok)
-                        {
-                            chosen = selection.Probe;
-                            mode = "warp";
-                        }
-                        else if (mode == "warp")
-                        {
-                            AbortStart(settings, pausedHere, "WARP ucu bulunamadı: " + selection.Error);
-                            return false;
-                        }
-                        else
-                        {
-                            Log.Warn("WARP çalışmıyor; DPI motoruna geçiliyor");
-                            mode = "dpi";
-                        }
+                        AbortStart(settings, pausedHere, "WARP ucu bulunamadı: " + selection.Error);
+                        return false;
+                    }
+                    else
+                    {
+                        Log.Warn("WARP çalışmıyor; DPI motoruna geçiliyor");
+                        mode = "dpi";
                     }
                 }
                 else if (mode == "warp")
@@ -369,83 +289,65 @@ namespace NestOfNET.Engine
                 Port = chosen.Port,
                 Label = chosen.Label
             };
-            FragPort = Network.FreeTcpPort(AppInfo.FragPort);
-            DiagPort = Network.FreeTcpPort(0);
-            ClashPort = Network.FreeTcpPort(AppInfo.ClashPort);
-            ClashSecret = X25519.RandomHex(16);
+            FragPort = 0;
+            DiagPort = 0;
+            ClashPort = 0;
+            ClashSecret = "";
 
-            string configPath = Paths.ConfigPath;
-            Progress.Stage("config", "Tünel yapılandırması üretiliyor");
-            JsonObject config = ConfigBuilder.Tunnel(Scope, mode, account,
-                chosen == null ? null : new EndpointCandidate { Address = chosen.Address, Port = chosen.Port, Label = chosen.Label },
-                FragPort, ClashPort, ClashSecret, Paths.TunnelLogPath);
-            ConfigBuilder.AddDiagnosticInbound(config, DiagPort, mode == "warp");
-            if (!ConfigBuilder.Write(configPath, config))
-            {
-                AbortStart(settings, pausedHere, "config yazılamadı");
-                return false;
-            }
-            SystemAccess.ProtectSecret(configPath);
-            ConfigPath = configPath;
+            Progress.Stage("kapsam", "Kapsam dosyası yazılıyor");
+            try { Scope.Save(); } catch { }
 
-            Progress.Stage("doğrulama", "sing-box yapılandırmayı denetliyor");
-            string output;
-            if (!ConfigBuilder.Check(singBox, configPath, out output))
-            {
-                AbortStart(settings, pausedHere, "Config geçersiz: " + output);
-                return false;
-            }
-
+            int port = Network.FreeTcpPort(AppInfo.ClashPort);
+            string token = X25519.RandomHex(16);
+            var client = new CableClient(port, token);
             Progress.Stage("başlatma", mode == "warp" ? "WARP tüneli açılıyor" : "DPI tüneli açılıyor");
-            if (mode != "warp")
+            string error;
+            if (!client.Start(Paths.CableExePath, Paths.AccountPath, Paths.ScopePath, null, null, out error))
             {
-                if (!StartFrag())
-                {
-                    AbortStart(settings, pausedHere, "Parçalayıcı başlatılamadı");
-                    return false;
-                }
+                client.Dispose();
+                AbortStart(settings, pausedHere, "Cable Engine başlatılamadı: " + error);
+                return false;
             }
-
-            if (!StartSingBox())
+            if (!client.Connect(mode, out error))
             {
-                StopProcesses();
-                AbortStart(settings, pausedHere, "sing-box başlatılamadı");
+                client.Dispose();
+                AbortStart(settings, pausedHere, "Tünel açılamadı: " + error);
                 return false;
             }
 
-            if (!Network.WaitForTun(AppInfo.TunName, 30000))
-            {
-                StopProcesses();
-                AbortStart(settings, pausedHere, "NestOfNET TUN adaptörü açılmadı");
-                return false;
-            }
-            if (!Network.WaitForTcp("127.0.0.1", ClashPort, 12000))
-            {
-                Log.Warn("Clash API geç açıldı; trafik sayaçları biraz sonra gelir");
-            }
-
+            Client = client;
             Running = true;
             StartedAt = DateTime.Now;
+
+            var watch = Stopwatch.StartNew();
+            while (watch.ElapsedMilliseconds < 12000)
+            {
+                Status = client.TryStatus();
+                if (Status != null && Status.Running) break;
+                Thread.Sleep(250);
+            }
+            if (Status == null || !Status.Running)
+            {
+                LastError = "tünel durumu alınamadı";
+                Stop(false, settings);
+                AbortStart(settings, pausedHere, LastError);
+                return false;
+            }
+
             Progress.Stage("sağlık", "Tünel sağlığı ölçülüyor");
-            bool healthy = false;
-            string healthDetail = "";
-            for (int i = 0; i < 4; i++)
+            var healthWatch = Stopwatch.StartNew();
+            while (healthWatch.ElapsedMilliseconds < 8000)
             {
-                int ms = ProbeHealth(out healthDetail);
-                if (ms > 0) { healthy = true; LatencyMs = ms; break; }
-                Thread.Sleep(900);
+                Status = client.TryStatus() ?? Status;
+                if (Status.LatencyMs > 0) break;
+                Thread.Sleep(500);
             }
-            Healthy = healthy;
-            LastHealthDetail = healthDetail;
-            if (!healthy)
-            {
-                LastError = "Tünel kuruldu fakat trafik doğrulanamadı: " + healthDetail;
-                Log.Warn(LastError);
-            }
-            else
-            {
-                Log.Ok("Tünel hazır · " + (mode == "warp" ? "WARP" : "DPI") + " · " + LatencyMs + " ms");
-            }
+            LatencyMs = Status.LatencyMs;
+            Healthy = LatencyMs > 0;
+            LastHealthDetail = Healthy ? ("HTTP OK · " + LatencyMs + " ms") : "gecikme ölçülemedi";
+            if (Healthy) Log.Ok("Tünel hazır · " + (mode == "warp" ? "WARP" : "DPI") + " · " + LatencyMs + " ms");
+            else Log.Warn("Tünel kuruldu fakat trafik doğrulanamadı: " + LastHealthDetail);
+
             WriteRuntimeState();
             return true;
         }
@@ -453,7 +355,6 @@ namespace NestOfNET.Engine
         private void AbortStart(EngineSettings settings, bool pausedHere, string error)
         {
             LastError = error;
-            try { StopProcesses(); } catch { }
             if (!pausedHere || settings == null) return;
             try
             {
@@ -465,120 +366,68 @@ namespace NestOfNET.Engine
             catch { }
         }
 
-        private EndpointCandidate ParseEndpoint(string value)
-        {
-            if (string.IsNullOrEmpty(value)) return null;
-            int colon = value.LastIndexOf(':');
-            if (colon <= 0) return null;
-            int port;
-            if (!int.TryParse(value.Substring(colon + 1), out port)) return null;
-            string address = value.Substring(0, colon).Trim('[', ']');
-            if (string.IsNullOrEmpty(address)) return null;
-            return new EndpointCandidate { Address = address, Port = port, Label = "manual" };
-        }
-
-        private bool StartFrag()
-        {
-            try
-            {
-                string engine = SystemAccess.EnginePath();
-                string args = "--frag --no-elevate --port " + FragPort.ToString(CultureInfo.InvariantCulture) +
-                              " --mode tlsrec --delay 3 --log " + Shell.Quote(Paths.FragLogPath);
-                Frag = Shell.StartHidden(engine, args);
-                if (!Network.WaitForTcp("127.0.0.1", FragPort, 6000))
-                {
-                    LastError = "Parçalayıcı portu açılmadı";
-                    return false;
-                }
-                Log.Ok("Parçalayıcı 127.0.0.1:" + FragPort);
-                return true;
-            }
-            catch (Exception ex)
-            {
-                Log.Error("Parçalayıcı hatası: " + ex.Message);
-                return false;
-            }
-        }
-
-        private bool StartSingBox()
-        {
-            try
-            {
-                if (!File.Exists(Paths.SingBoxPath))
-                {
-                    LastError = "sing-box.exe yok";
-                    return false;
-                }
-                SingBox = Shell.StartHidden(Paths.SingBoxPath, "run -c " + Shell.Quote(ConfigPath));
-                Thread.Sleep(300);
-                if (SingBox.HasExited)
-                {
-                    LastError = "sing-box hemen kapandı (kod " + SingBox.ExitCode + ")";
-                    return false;
-                }
-                Log.Ok("sing-box başladı (pid " + SingBox.Id + ")");
-                return true;
-            }
-            catch (Exception ex)
-            {
-                LastError = "sing-box hatası: " + ex.Message;
-                return false;
-            }
-        }
-
-        /// <summary>0..N ms for a tunneled HTTPS request, -1 when the tunnel is not carrying traffic.</summary>
         public int ProbeHealth(out string detail)
         {
             detail = "";
             if (!Running) { detail = "tünel kapalı"; return -1; }
-            try
-            {
-                int proxyPort = IsWarp ? DiagPort : FragPort;
-                WebResult web = Web.GetViaProxyBounded("https://discord.com/api/v9/gateway", proxyPort, 9);
-                if (web.Ok && web.Body.IndexOf("gateway", StringComparison.OrdinalIgnoreCase) >= 0)
-                {
-                    detail = "HTTP " + web.Status;
-                    return (int)web.Ms;
-                }
-                detail = string.IsNullOrEmpty(web.Error) ? "yanıt beklenmedik" : web.Error;
-                LastHealthDetail = detail;
-                return -1;
-            }
-            catch (Exception ex)
-            {
-                detail = ex.Message;
-                return -1;
-            }
+            CableClient client = Client;
+            if (client == null) { detail = "motor yok"; return -1; }
+            CableStatus status = client.TryStatus();
+            if (status == null) { detail = "motor yanıt vermiyor"; return -1; }
+            Status = status;
+            if (status.LatencyMs > 0) { detail = "HTTP OK · " + status.LatencyMs + " ms"; return status.LatencyMs; }
+            detail = string.IsNullOrEmpty(status.Error) ? "gecikme yok" : status.Error;
+            return -1;
         }
 
         public bool ProcessesAlive()
         {
-            bool singBoxAlive = SingBox != null && !SingBox.HasExited;
-            bool fragAlive = IsWarp || (Frag != null && !Frag.HasExited);
-            return singBoxAlive && fragAlive;
+            CableClient client = Client;
+            if (client == null || !client.Started) return false;
+            CableStatus status = client.TryStatus();
+            if (status == null) return false;
+            Status = status;
+            return status.Running;
         }
 
         public void EnsureFrag()
         {
-            if (IsWarp) return;
-            if (Frag != null && !Frag.HasExited) return;
-            Log.Warn("Parçalayıcı düştü, yeniden başlatılıyor");
-            StartFrag();
+            // The fragmenter lives inside Cable Engine; nothing to supervise here.
         }
 
         public void RestartSingBox()
         {
-            try
+            CableClient client = Client;
+            if (client == null) return;
+            Log.Warn("Cable Engine yeniden başlatılıyor");
+            client.Stop();
+            string error;
+            if (!client.Start(Paths.CableExePath, Paths.AccountPath, Paths.ScopePath, null, null, out error))
             {
-                if (SingBox != null && !SingBox.HasExited) { SingBox.Kill(); SingBox.WaitForExit(3000); }
+                LastError = "yeniden başlatma hatası: " + error;
+                return;
             }
-            catch { }
-            if (File.Exists(ConfigPath)) StartSingBox();
+            if (!client.Connect(EffectiveMode, out error))
+            {
+                LastError = "yeniden bağlanma hatası: " + error;
+                return;
+            }
+            Running = true;
+            StartedAt = DateTime.Now;
+            Healthy = false;
+            LatencyMs = -1;
         }
 
         public void Stop(bool restoreOldApps, EngineSettings settings)
         {
-            StopProcesses();
+            CableClient client = Client;
+            Client = null;
+            Status = null;
+            if (client != null)
+            {
+                try { client.Stop(); } catch { }
+                try { client.Dispose(); } catch { }
+            }
             Running = false;
             Healthy = false;
             StartedAt = DateTime.MinValue;
@@ -594,26 +443,6 @@ namespace NestOfNET.Engine
             }
         }
 
-        private void StopProcesses()
-        {
-            try
-            {
-                if (SingBox != null && !SingBox.HasExited) { SingBox.Kill(); SingBox.WaitForExit(5000); }
-            }
-            catch { }
-            try
-            {
-                if (Frag != null && !Frag.HasExited) { Frag.Kill(); Frag.WaitForExit(3000); }
-            }
-            catch { }
-            SingBox = null;
-            Frag = null;
-
-            var watch = Stopwatch.StartNew();
-            while (watch.ElapsedMilliseconds < 6000 && Network.TunPresent(AppInfo.TunName))
-                Thread.Sleep(200);
-        }
-
         public void WriteRuntimeState()
         {
             var json = new JsonObject();
@@ -621,11 +450,9 @@ namespace NestOfNET.Engine
             json["mode"] = EffectiveMode;
             json["endpoint"] = Endpoint == null ? null : new JsonObject()
                 .Add("address", Endpoint.Address).Add("port", Endpoint.Port);
-            json["fragPort"] = FragPort;
-            json["diagPort"] = DiagPort;
-            json["startedAt"] = StartedAt == DateTime.MinValue ? "" : StartedAt.ToString("yyyy-MM-dd HH:mm:ss", CultureInfo.InvariantCulture);
-            json["healthy"] = Healthy;
             json["latencyMs"] = LatencyMs;
+            json["healthy"] = Healthy;
+            json["startedAt"] = StartedAt == DateTime.MinValue ? "" : StartedAt.ToString("yyyy-MM-dd HH:mm:ss", CultureInfo.InvariantCulture);
             json["lastError"] = LastError;
             try { Json.WriteFile(Paths.StatePath, json); } catch { }
         }

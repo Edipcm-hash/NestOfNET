@@ -93,6 +93,8 @@ namespace NestOfNET.Engine
         public static string EventsPath { get { return Path.Combine(DataDir, "events.jsonl"); } }
         public static string SingBoxPath { get { return Path.Combine(DataDir, "sing-box.exe"); } }
         public static string WintunPath { get { return Path.Combine(DataDir, "wintun.dll"); } }
+        /// <summary>The Cable Engine host binary, deployed next to wintun.dll.</summary>
+        public static string CableExePath { get { return Path.Combine(DataDir, "cable.exe"); } }
         public static string HostPidPath { get { return Path.Combine(DataDir, "host.pid"); } }
         public static string StatsLockPath { get { return Path.Combine(DataDir, "stats.lock"); } }
 
@@ -585,3 +587,4 @@ namespace NestOfNET.Engine
         }
     }
 }
+

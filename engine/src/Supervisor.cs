@@ -652,8 +652,8 @@ namespace NestOfNET.Engine
                 json["endpoint"] = null;
             }
 
-            bool fragRunning = _runtime != null && !_runtime.IsWarp && _runtime.Frag != null && !_runtime.Frag.HasExited;
-            json["fragPort"] = fragRunning ? _runtime.FragPort : 0;
+            // The fragmenter now lives inside Cable Engine; there is no separate helper port.
+            json["fragPort"] = 0;
             long[] tun = Network.TunBytes(AppInfo.TunName);
             var tunJson = new JsonObject();
             tunJson["name"] = AppInfo.TunName;
@@ -1113,3 +1113,4 @@ namespace NestOfNET.Engine
         }
     }
 }
+

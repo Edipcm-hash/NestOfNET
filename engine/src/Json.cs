@@ -290,6 +290,25 @@ namespace NestOfNET.Engine
             catch { return null; }
         }
 
+        /// <summary>Parses a top-level JSON array of objects; null when the shape differs.</summary>
+        public static JsonObject[] TryParseArray(string text)
+        {
+            if (string.IsNullOrEmpty(text)) return null;
+            try
+            {
+                var list = Parse(text) as List<object>;
+                if (list == null) return null;
+                var rows = new JsonObject[list.Count];
+                for (int i = 0; i < list.Count; i++)
+                {
+                    rows[i] = list[i] as JsonObject;
+                    if (rows[i] == null) return null;
+                }
+                return rows;
+            }
+            catch { return null; }
+        }
+
         public static JsonObject ReadFile(string path)
         {
             try

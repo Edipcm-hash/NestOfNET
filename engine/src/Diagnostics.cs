@@ -15,19 +15,14 @@ namespace NestOfNET.Engine
             int proxyPort = 0;
             if (running) proxyPort = runtime.IsWarp ? runtime.DiagPort : runtime.FragPort;
 
-            Add(checks, "installed", "Kurulum", SystemAccess.TaskExists(AppInfo.TaskHost) && System.IO.File.Exists(Paths.SingBoxPath),
-                "NestOfNETHost görevi ve sing-box", 0);
+            Add(checks, "installed", "Kurulum", SystemAccess.TaskExists(AppInfo.TaskHost) && System.IO.File.Exists(Paths.CableExePath),
+                "NestOfNETHost görevi ve Cable Engine", 0);
             Add(checks, "tun", "TUN adaptörü", Network.TunPresent(AppInfo.TunName),
                 Network.TunPresent(AppInfo.TunName) ? AppInfo.TunName + " · Up" : "adaptör yok", 0);
 
-            bool singBox = false, frag = false;
-            if (runtime != null)
-            {
-                singBox = runtime.SingBox != null && !runtime.SingBox.HasExited;
-                frag = runtime.Frag != null && !runtime.Frag.HasExited;
-            }
-            Add(checks, "processes", "Motor süreçleri", singBox && (runtime.IsWarp || frag),
-                "sing-box=" + (singBox ? "açık" : "kapalı") + " · parçalayıcı=" + (frag ? "açık" : "kapalı"), 0);
+            bool engineUp = runtime != null && runtime.ProcessesAlive();
+            Add(checks, "processes", "Motor süreçleri", engineUp,
+                "Cable Engine=" + (engineUp ? "açık" : "kapalı"), 0);
 
             var dns = new JsonObject();
             int dnsMs = -1;
@@ -131,4 +126,5 @@ namespace NestOfNET.Engine
         }
     }
 }
+
 

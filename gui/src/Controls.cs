@@ -171,16 +171,29 @@ namespace NestOfNET
         }
     }
 
-    /// <summary>Two-series area chart drawn at 60 samples.</summary>
+    /// <summary>
+    /// Aurora traffic chart: two smooth series, gradient areas, a nice-number Y axis,
+    /// time labels, current-point glow and a hover crosshair/tooltip. Rendering happens only
+    /// when new samples arrive or the pointer moves, so it stays cheap at 2 s polling.
+    /// </summary>
     internal sealed class TrafficGraph : FrameworkElement
     {
         private readonly List<double> _down = new List<double>();
         private readonly List<double> _up = new List<double>();
+        private int _hoverIndex = -1;
+        private const double PlotRightPadding = 58;
+        private const double PlotBottomPadding = 20;
+        private const double PlotTopPadding = 8;
+
+        private static readonly Color DownColor = Color.FromRgb(77, 225, 193);
+        private static readonly Color UpColor = Color.FromRgb(124, 140, 255);
+        private static readonly Color GridColor = Color.FromArgb(22, 225, 235, 255);
+        private static readonly Color TextColor = Color.FromArgb(168, 126, 146, 176);
 
         public TrafficGraph()
         {
-            IsHitTestVisible = false;
-            SnapsToDevicePixels = true;
+            IsHitTestVisible = true;
+            SnapsToDevicePixels = false;
         }
 
         public void SetData(IEnumerable<long> down, IEnumerable<long> up)
@@ -189,89 +202,289 @@ namespace NestOfNET
             _up.Clear();
             if (down != null) foreach (long value in down) _down.Add(Math.Max(0, value));
             if (up != null) foreach (long value in up) _up.Add(Math.Max(0, value));
+            _hoverIndex = -1;
             InvalidateVisual();
+        }
+
+        protected override void OnMouseMove(System.Windows.Input.MouseEventArgs e)
+        {
+            base.OnMouseMove(e);
+            if (_down.Count < 2 && _up.Count < 2) return;
+            double width = ActualWidth;
+            double height = ActualHeight;
+            double plotWidth = Math.Max(1, width - PlotRightPadding);
+            double x = e.GetPosition(this).X;
+            int count = Math.Max(_down.Count, _up.Count);
+            int index = (int)Math.Round(x / plotWidth * (count - 1));
+            index = Math.Max(0, Math.Min(count - 1, index));
+            if (index != _hoverIndex)
+            {
+                _hoverIndex = index;
+                InvalidateVisual();
+            }
+        }
+
+        protected override void OnMouseLeave(System.Windows.Input.MouseEventArgs e)
+        {
+            base.OnMouseLeave(e);
+            if (_hoverIndex != -1)
+            {
+                _hoverIndex = -1;
+                InvalidateVisual();
+            }
         }
 
         protected override void OnRender(DrawingContext dc)
         {
             double width = ActualWidth;
             double height = ActualHeight;
-            if (width < 20 || height < 20) return;
+            if (width < 40 || height < 40) return;
 
-            var gridPen = new Pen(new SolidColorBrush(Color.FromArgb(20, 255, 255, 255)), 1);
-            for (int i = 1; i <= 3; i++)
-            {
-                double y = height * i / 4.0;
-                dc.DrawLine(gridPen, new System.Windows.Point(0, y), new System.Windows.Point(width, y));
-            }
+            double plotWidth = Math.Max(10, width - PlotRightPadding);
+            double plotHeight = Math.Max(10, height - PlotTopPadding - PlotBottomPadding);
+            double top = PlotTopPadding;
+            double bottom = top + plotHeight;
 
-            if (_down.Count < 2 && _up.Count < 2)
+            int count = Math.Max(_down.Count, _up.Count);
+            double maximum = 1024;
+            for (int i = 0; i < count; i++) maximum = Math.Max(maximum, Math.Max(Value(_down, i), Value(_up, i)));
+            maximum = NiceCeiling(maximum * 1.05);
+
+            if (count < 2)
             {
-                var text = new FormattedText("veri bekleniyor",
-                    System.Globalization.CultureInfo.CurrentCulture, FlowDirection.LeftToRight,
-                    new Typeface("Segoe UI"), 11, new SolidColorBrush(Color.FromArgb(110, 120, 140, 170)),
-                    VisualTreeHelper.GetDpi(this).PixelsPerDip);
-                dc.DrawText(text, new System.Windows.Point((width - text.Width) / 2, (height - text.Height) / 2));
+                DrawGrid(dc, plotWidth, top, bottom, maximum);
+                var waiting = Text("trafik bekleniyor", 11, TextColor);
+                dc.DrawText(waiting, new System.Windows.Point((plotWidth - waiting.Width) / 2, top + plotHeight / 2 - waiting.Height / 2));
+                DrawTimeAxis(dc, plotWidth, top, bottom);
                 return;
             }
 
-            double maximum = 1024;
-            foreach (double value in _down) maximum = Math.Max(maximum, value);
-            foreach (double value in _up) maximum = Math.Max(maximum, value);
-            maximum *= 1.18;
+            DrawGrid(dc, plotWidth, top, bottom, maximum);
 
-            DrawSeries(dc, _down, maximum, Color.FromRgb(77, 225, 193), width, height);
-            DrawSeries(dc, _up, maximum, Color.FromRgb(124, 140, 255), width, height);
+            var downPoints = BuildPoints(_down, count, plotWidth, top, bottom, maximum);
+            var upPoints = BuildPoints(_up, count, plotWidth, top, bottom, maximum);
+
+            DrawArea(dc, upPoints, UpColor, bottom);
+            DrawArea(dc, downPoints, DownColor, bottom);
+            DrawLine(dc, upPoints, UpColor);
+            DrawLine(dc, downPoints, DownColor);
+
+            DrawCurrentDot(dc, downPoints, DownColor);
+            DrawCurrentDot(dc, upPoints, UpColor);
+            DrawTimeAxis(dc, plotWidth, top, bottom);
+
+            if (_hoverIndex >= 0 && _hoverIndex < count)
+                DrawHover(dc, downPoints, upPoints, _hoverIndex, count, plotWidth, top, bottom, width);
         }
 
-        private static void DrawSeries(DrawingContext dc, List<double> values, double maximum, Color color, double width, double height)
+        private static double Value(List<double> values, int index)
         {
-            if (values.Count < 2) return;
-            int count = values.Count;
+            return index >= 0 && index < values.Count ? values[index] : 0;
+        }
+
+        private System.Windows.Point[] BuildPoints(List<double> values, int count, double width, double top, double bottom, double maximum)
+        {
+            var points = new System.Windows.Point[count];
             double step = width / Math.Max(1, count - 1);
-
-            var line = new StreamGeometry();
-            System.Windows.Point last = new System.Windows.Point(0, height);
-            using (StreamGeometryContext context = line.Open())
+            for (int i = 0; i < count; i++)
             {
-                context.BeginFigure(new System.Windows.Point(0, height), false, false);
-                for (int i = 0; i < count; i++)
+                double value = Value(values, i);
+                double y = bottom - Math.Min(1, value / maximum) * (bottom - top);
+                points[i] = new System.Windows.Point(i * step, y);
+            }
+            return points;
+        }
+
+        private void DrawArea(DrawingContext dc, System.Windows.Point[] points, Color color, double bottom)
+        {
+            if (points.Length < 2) return;
+            var geometry = new StreamGeometry();
+            using (StreamGeometryContext context = geometry.Open())
+            {
+                context.BeginFigure(new System.Windows.Point(points[0].X, bottom), true, true);
+                context.LineTo(points[0], true, false);
+                for (int i = 0; i < points.Length - 1; i++)
                 {
-                    double x = i * step;
-                    double y = height - Math.Min(height, values[i] / maximum * height);
-                    context.LineTo(new System.Windows.Point(x, y), true, false);
-                    last = new System.Windows.Point(x, y);
+                    System.Windows.Point p0 = points[Math.Max(0, i - 1)];
+                    System.Windows.Point p1 = points[i];
+                    System.Windows.Point p2 = points[i + 1];
+                    System.Windows.Point p3 = points[Math.Min(points.Length - 1, i + 2)];
+                    context.BezierTo(
+                        new System.Windows.Point(p1.X + (p2.X - p0.X) / 6.0, p1.Y + (p2.Y - p0.Y) / 6.0),
+                        new System.Windows.Point(p2.X - (p3.X - p1.X) / 6.0, p2.Y - (p3.Y - p1.Y) / 6.0),
+                        p2, true, false);
+                }
+                context.LineTo(new System.Windows.Point(points[points.Length - 1].X, bottom), true, false);
+            }
+            geometry.Freeze();
+            var fill = new LinearGradientBrush
+            {
+                StartPoint = new System.Windows.Point(0, 0),
+                EndPoint = new System.Windows.Point(0, 1),
+                GradientStops = new GradientStopCollection
+                {
+                    new GradientStop(Color.FromArgb(92, color.R, color.G, color.B), 0),
+                    new GradientStop(Color.FromArgb(30, color.R, color.G, color.B), 0.58),
+                    new GradientStop(Color.FromArgb(0, color.R, color.G, color.B), 1)
+                }
+            };
+            fill.Freeze();
+            dc.DrawGeometry(fill, null, geometry);
+        }
+
+        private void DrawLine(DrawingContext dc, System.Windows.Point[] points, Color color)
+        {
+            if (points.Length < 2) return;
+            var geometry = new StreamGeometry();
+            using (StreamGeometryContext context = geometry.Open())
+            {
+                context.BeginFigure(points[0], false, false);
+                for (int i = 0; i < points.Length - 1; i++)
+                {
+                    System.Windows.Point p0 = points[Math.Max(0, i - 1)];
+                    System.Windows.Point p1 = points[i];
+                    System.Windows.Point p2 = points[i + 1];
+                    System.Windows.Point p3 = points[Math.Min(points.Length - 1, i + 2)];
+                    context.BezierTo(
+                        new System.Windows.Point(p1.X + (p2.X - p0.X) / 6.0, p1.Y + (p2.Y - p0.Y) / 6.0),
+                        new System.Windows.Point(p2.X - (p3.X - p1.X) / 6.0, p2.Y - (p3.Y - p1.Y) / 6.0),
+                        p2, true, false);
                 }
             }
+            geometry.Freeze();
+
+            var glow = new Pen(new SolidColorBrush(Color.FromArgb(28, color.R, color.G, color.B)), 5);
+            glow.LineJoin = PenLineJoin.Round;
+            glow.StartLineCap = PenLineCap.Round;
+            glow.EndLineCap = PenLineCap.Round;
+            glow.Freeze();
+            dc.DrawGeometry(null, glow, geometry);
+
+            var line = new Pen(LineBrush(color), 2.0);
+            line.LineJoin = PenLineJoin.Round;
+            line.StartLineCap = PenLineCap.Round;
+            line.EndLineCap = PenLineCap.Round;
             line.Freeze();
+            dc.DrawGeometry(null, line, geometry);
+        }
 
-            var area = new StreamGeometry();
-            using (StreamGeometryContext context = area.Open())
+        private static Brush LineBrush(Color color)
+        {
+            Color light = Color.FromRgb(
+                (byte)Math.Min(255, color.R + 34),
+                (byte)Math.Min(255, color.G + 34),
+                (byte)Math.Min(255, color.B + 34));
+            var brush = new LinearGradientBrush(color, light, 0);
+            brush.Freeze();
+            return brush;
+        }
+
+        private void DrawCurrentDot(DrawingContext dc, System.Windows.Point[] points, Color color)
+        {
+            if (points.Length == 0) return;
+            System.Windows.Point last = points[points.Length - 1];
+            var glow = new SolidColorBrush(Color.FromArgb(50, color.R, color.G, color.B));
+            dc.DrawEllipse(glow, null, last, 7, 7);
+            var core = new SolidColorBrush(color);
+            core.Freeze();
+            dc.DrawEllipse(core, null, last, 2.8, 2.8);
+        }
+
+        private void DrawGrid(DrawingContext dc, double plotWidth, double top, double bottom, double maximum)
+        {
+            var grid = new Pen(new SolidColorBrush(GridColor), 1);
+            grid.Freeze();
+            var strong = new Pen(new SolidColorBrush(Color.FromArgb(34, 225, 235, 255)), 1);
+            strong.Freeze();
+
+            for (int i = 0; i <= 3; i++)
             {
-                context.BeginFigure(new System.Windows.Point(0, height), true, true);
-                for (int i = 0; i < count; i++)
-                {
-                    double x = i * step;
-                    double y = height - Math.Min(height, values[i] / maximum * height);
-                    context.LineTo(new System.Windows.Point(x, y), true, false);
-                }
-                context.LineTo(new System.Windows.Point(width, height), true, false);
+                double y = top + (bottom - top) * i / 3.0;
+                dc.DrawLine(i == 3 ? strong : grid, new System.Windows.Point(0, y), new System.Windows.Point(plotWidth, y));
+                double value = maximum * (3 - i) / 3.0;
+                var label = Text(FormatRate(value), 8.5, TextColor);
+                dc.DrawText(label, new System.Windows.Point(plotWidth + 8, y - label.Height / 2));
             }
-            area.Freeze();
 
-            var fill = new LinearGradientBrush(
-                Color.FromArgb(66, color.R, color.G, color.B),
-                Color.FromArgb(0, color.R, color.G, color.B), 90);
-            dc.DrawGeometry(fill, null, area);
+            for (int i = 0; i <= 3; i++)
+            {
+                double x = plotWidth * i / 3.0;
+                dc.DrawLine(grid, new System.Windows.Point(x, top), new System.Windows.Point(x, bottom));
+            }
+        }
 
-            var pen = new Pen(new SolidColorBrush(color), 1.6);
-            pen.StartLineCap = PenLineCap.Round;
-            pen.EndLineCap = PenLineCap.Round;
-            dc.DrawGeometry(null, pen, line);
+        private void DrawTimeAxis(DrawingContext dc, double plotWidth, double top, double bottom)
+        {
+            string[] labels = new string[] { "-60 sn", "-40", "-20", "şimdi" };
+            for (int i = 0; i < labels.Length; i++)
+            {
+                var text = Text(labels[i], 8.5, TextColor);
+                double x = plotWidth * i / (labels.Length - 1);
+                if (i == labels.Length - 1) x -= text.Width;
+                else if (i > 0) x -= text.Width / 2;
+                dc.DrawText(text, new System.Windows.Point(Math.Max(0, x), bottom + 5));
+            }
+        }
 
-            var glow = new SolidColorBrush(Color.FromArgb(55, color.R, color.G, color.B));
-            dc.DrawEllipse(glow, null, last, 5, 5);
-            dc.DrawEllipse(new SolidColorBrush(color), null, last, 2.4, 2.4);
+        private void DrawHover(DrawingContext dc, System.Windows.Point[] down, System.Windows.Point[] up,
+            int index, int count, double plotWidth, double top, double bottom, double width)
+        {
+            if (index < 0 || index >= count) return;
+            System.Windows.Point point = index < down.Length ? down[index] : up[index];
+            var cross = new Pen(new SolidColorBrush(Color.FromArgb(95, 190, 210, 245)), 1);
+            cross.DashStyle = new DashStyle(new double[] { 3, 3 }, 0);
+            cross.Freeze();
+            dc.DrawLine(cross, new System.Windows.Point(point.X, top), new System.Windows.Point(point.X, bottom));
+
+            if (index < down.Length) DrawHoverDot(dc, down[index], DownColor);
+            if (index < up.Length) DrawHoverDot(dc, up[index], UpColor);
+
+            string time = index == count - 1 ? "şimdi" : "-" + (count - 1 - index) + " sn";
+            string values = "↓ " + FormatRate(Value(_down, index)) + "   ↑ " + FormatRate(Value(_up, index));
+            var timeText = Text(time, 9, Color.FromArgb(220, 225, 235, 255));
+            var valueText = Text(values, 9, Color.FromArgb(190, 168, 186, 220));
+
+            double boxWidth = Math.Max(timeText.Width, valueText.Width) + 18;
+            double boxHeight = 38;
+            double boxX = Math.Max(4, Math.Min(width - boxWidth - 4, point.X - boxWidth / 2));
+            double boxY = 3;
+            var background = new SolidColorBrush(Color.FromArgb(238, 13, 20, 34));
+            var border = new Pen(new SolidColorBrush(Color.FromArgb(90, 110, 140, 200)), 1);
+            background.Freeze();
+            border.Freeze();
+            dc.DrawRoundedRectangle(background, border, new Rect(boxX, boxY, boxWidth, boxHeight), 8, 8);
+            dc.DrawText(timeText, new System.Windows.Point(boxX + 9, boxY + 4));
+            dc.DrawText(valueText, new System.Windows.Point(boxX + 9, boxY + 17));
+        }
+
+        private static void DrawHoverDot(DrawingContext dc, System.Windows.Point point, Color color)
+        {
+            dc.DrawEllipse(new SolidColorBrush(Color.FromArgb(50, color.R, color.G, color.B)), null, point, 8, 8);
+            dc.DrawEllipse(new SolidColorBrush(color), null, point, 3, 3);
+        }
+
+        private FormattedText Text(string value, double size, Color color)
+        {
+            return new FormattedText(value, System.Globalization.CultureInfo.CurrentCulture,
+                FlowDirection.LeftToRight, new Typeface("Segoe UI"), size,
+                new SolidColorBrush(color), VisualTreeHelper.GetDpi(this).PixelsPerDip);
+        }
+
+        private static string FormatRate(double value)
+        {
+            if (value < 1024) return "0 B/s";
+            if (value < 1024 * 1024) return (value / 1024).ToString("0.#") + " KB/s";
+            return (value / (1024 * 1024)).ToString("0.##") + " MB/s";
+        }
+
+        private static double NiceCeiling(double value)
+        {
+            if (value <= 0) return 1024;
+            double exponent = Math.Floor(Math.Log10(value));
+            double scale = Math.Pow(10, exponent);
+            double fraction = value / scale;
+            double nice = fraction <= 1 ? 1 : fraction <= 2 ? 2 : fraction <= 2.5 ? 2.5 : fraction <= 5 ? 5 : 10;
+            return Math.Max(1024, nice * scale);
         }
     }
 

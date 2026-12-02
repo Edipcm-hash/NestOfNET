@@ -74,7 +74,7 @@ powershell -ExecutionPolicy Bypass -File install.ps1
 - **Günlük** — Motor / Tünel / Parçalayıcı / Koruyucu sekmeleri, arama, kopyala.
 - **Ayarlar** — dil, açılışta bağlan, otomatik yedek motor, kill switch, tepsi,
   bildirimler, servis durumu, kısayol, tanı paketi, güncelleme denetimi.
-- **Tamamen Kapat ve Kaldır** — Ayarlar → Tehlikeli Bölge'deki kırmızı buton; servisi,
+- **Tamamen Kapat ve Sıfırla** — Ayarlar → Tehlikeli Bölge'deki kırmızı buton; servisi,
   TUN'u, rotaları, firewall/kill switch kurallarını, görevleri ve tüm NestOfNET verilerini
   siler. WarpCord/NetCord görevleri geri açılır, onların verileri korunur. Uygulama
   klasörü (`dist`) silinmez.
@@ -150,3 +150,4 @@ powershell -ExecutionPolicy Bypass -File test\run-all.ps1
 - `test/run-all.ps1` — sözleşme testleri
 
 Lisans: MIT. Cable Engine MIT; wintun imzalı ikili izin verici lisansla dağıtılır.
+

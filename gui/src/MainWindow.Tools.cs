@@ -166,10 +166,10 @@ namespace NestOfNET
                 "• Tüm NestOfNET verileri, profilleri ve WARP hesabı silinecek\n" +
                 "• WarpCord/NetCord görevleri geri açılacak (verileri korunur)\n\n" +
                 "Bu işlem geri alınamaz. Devam edilsin mi?",
-                "Tamamen Kapat ve Kaldır", MessageBoxButton.YesNo, MessageBoxImage.Warning);
+                "Tamamen Kapat ve Sıfırla", MessageBoxButton.YesNo, MessageBoxImage.Warning);
             if (confirm != MessageBoxResult.Yes) return;
 
-            SetBusy(true, "Tamamen kaldırılıyor");
+            SetBusy(true, "Sıfırlanıyor");
             if (_purgeButton != null) _purgeButton.IsEnabled = false;
             string tempEngine = null;
             try
@@ -195,7 +195,7 @@ namespace NestOfNET
                 if (exitCode != 0)
                 {
                     MessageBox.Show(
-                        "Kaldırma tamamlanamadı (çıkış " + exitCode + ").\n" +
+                        "Sıfırlama tamamlanamadı (çıkış " + exitCode + ").\n" +
                         "Bazı dosyalar kullanımda olabilir; uygulamayı kapatıp tekrar deneyin.",
                         "NestOfNET", MessageBoxButton.OK, MessageBoxImage.Error);
                     return;
@@ -205,7 +205,7 @@ namespace NestOfNET
                 _exiting = true;
                 MessageBox.Show(
                     "NestOfNET tamamen kapatıldı.\n\n" +
-                    "Servis, TUN adaptörü, firewall kuralları, görevler ve tüm NestOfNET verileri kaldırıldı. " +
+                    "Servis, TUN adaptörü, firewall kuralları, görevler ve tüm NestOfNET verileri sıfırlandı. " +
                     "WarpCord/NetCord görevleri geri açıldı; bilgisayar normal bağlantısına döndü.\n\n" +
                     "Uygulama klasörü (dist) silinmedi.",
                     "NestOfNET", MessageBoxButton.OK, MessageBoxImage.Information);
@@ -214,11 +214,11 @@ namespace NestOfNET
             catch (Win32Exception ex)
             {
                 if (ex.NativeErrorCode != 1223)
-                    MessageBox.Show("Kaldırma başlatılamadı: " + ex.Message, "NestOfNET", MessageBoxButton.OK, MessageBoxImage.Error);
+                    MessageBox.Show("Sıfırlama başlatılamadı: " + ex.Message, "NestOfNET", MessageBoxButton.OK, MessageBoxImage.Error);
             }
             catch (Exception ex)
             {
-                MessageBox.Show("Kaldırma hatası: " + ex.Message, "NestOfNET", MessageBoxButton.OK, MessageBoxImage.Error);
+                MessageBox.Show("Sıfırlama hatası: " + ex.Message, "NestOfNET", MessageBoxButton.OK, MessageBoxImage.Error);
             }
             finally
             {
@@ -867,3 +867,4 @@ namespace NestOfNET
         }
     }
 }
+

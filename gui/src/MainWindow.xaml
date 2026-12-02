@@ -775,7 +775,7 @@
                                     <TextBlock Text="Servisi, TUN adaptörünü, rota ve güvenlik duvarı kurallarını, görevleri ve tüm NestOfNET verilerini siler. WarpCord/NetCord görevleri geri açılır; onların verileri korunur." Style="{StaticResource Body}" FontSize="10.5" Margin="0,5,0,0" TextWrapping="Wrap" />
                                     <TextBlock Text="Bu işlem geri alınamaz. Uygulama klasörü (dist) silinmez." FontSize="9.5" Foreground="{StaticResource DangerBrush}" Margin="0,7,0,0" />
                                 </StackPanel>
-                                <Button x:Name="PurgeButton" Style="{StaticResource DangerButton}" Content="Tamamen Kapat ve Kaldır"
+                                <Button x:Name="PurgeButton" Style="{StaticResource DangerButton}" Content="Tamamen Kapat ve Sıfırla"
                                         HorizontalAlignment="Right" VerticalAlignment="Center" Width="210" />
                             </Grid>
                         </Border>
@@ -901,6 +901,7 @@
         </StackPanel>
     </Border>
 </Grid>
+
 
 
 

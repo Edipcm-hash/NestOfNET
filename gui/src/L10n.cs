@@ -30,7 +30,7 @@ namespace NestOfNET
             { "Bağlantıyı ve tüm izleri kaldır", "Remove the tunnel and every trace" },
             { "Servisi, TUN adaptörünü, rota ve güvenlik duvarı kurallarını, görevleri ve tüm NestOfNET verilerini siler. WarpCord/NetCord görevleri geri açılır; onların verileri korunur.", "Removes the service, TUN adapter, routes, firewall rules, tasks and all NestOfNET data. WarpCord/NetCord tasks are restored; their data is kept." },
             { "Bu işlem geri alınamaz. Uygulama klasörü (dist) silinmez.", "This cannot be undone. The application folder (dist) is not deleted." },
-            { "Tamamen Kapat ve Kaldır", "Shut Down and Remove" },
+            { "Tamamen Kapat ve Sıfırla", "Shut Down and Reset" },
             { "NestOfNET, WarpCord ve NetCord'un birleşik halidir.", "NestOfNET is the merged successor of WarpCord and NetCord." },
             { "Kurulu değil", "Not installed" },
             { "KURULU DEĞİL", "NOT INSTALLED" },
@@ -252,3 +252,4 @@ namespace NestOfNET
         public static int TranslationCount { get { return En.Count; } }
     }
 }
+

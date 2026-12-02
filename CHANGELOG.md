@@ -2,7 +2,7 @@
 
 ## v2.1 — performans + tamamen kapat
 
-- **Tamamen Kapat ve Kaldır** (Ayarlar → Tehlikeli Bölge): servis, TUN adaptörü,
+- **Tamamen Kapat ve Sıfırla** (Ayarlar → Tehlikeli Bölge): servis, TUN adaptörü,
   rotalar, güvenlik duvarı/kill switch kuralları, görevler ve tüm NestOfNET verileri
   silinir; WarpCord/NetCord görevleri geri açılır. Uygulama klasörü korunur.
 - **Performans**: WARP negatif cache, 1 uç/6 sn auto probe, TUN/status/leak cache,
@@ -90,4 +90,5 @@ WarpCord ve NetCord tek uygulamada birleşti. Yeni ad: **NestOfNET**.
 - Smart App Control imzasız `sing-box.exe`/motoru engelleyebilir.
 - DPI modu IP gizlemez.
 - İki otomatik yönlendirmeli TUN aynı anda çalışamaz; NestOfNET devralır.
+
 

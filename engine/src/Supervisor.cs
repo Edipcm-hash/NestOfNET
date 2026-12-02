@@ -94,6 +94,9 @@ namespace NestOfNET.Engine
         private DateTime _lastIpProbe = DateTime.MinValue;
 
         private DailyStats _stats = new DailyStats();
+        private long _tunRxCache, _tunTxCache;
+        private bool _tunPresentCache;
+        private DateTime _tunCacheAt = DateTime.MinValue;
         private string _publicIp = "";
         private JsonObject _provider;
         private int _dnsMs = -1;
@@ -214,6 +217,14 @@ namespace NestOfNET.Engine
             {
                 if (!File.Exists(Paths.EventsPath)) return;
                 string[] lines = File.ReadAllLines(Paths.EventsPath);
+                if (lines.Length > 1000)
+                {
+                    int keep = Math.Max(200, lines.Length - 500);
+                    var tail = new string[lines.Length - keep];
+                    Array.Copy(lines, keep, tail, 0, tail.Length);
+                    try { File.WriteAllLines(Paths.EventsPath, tail, new System.Text.UTF8Encoding(false)); } catch { }
+                    lines = tail;
+                }
                 int start = Math.Max(0, lines.Length - 200);
                 for (int i = start; i < lines.Length; i++)
                 {
@@ -355,30 +366,42 @@ namespace NestOfNET.Engine
         }
 
         // ------------------------------------------------------------ traffic --
+        private void RefreshTunCache()
+        {
+            if ((DateTime.Now - _tunCacheAt).TotalMilliseconds < 900) return;
+            _tunCacheAt = DateTime.Now;
+            long rx, tx;
+            _tunPresentCache = Network.TunSnapshot(AppInfo.TunName, out rx, out tx);
+            _tunRxCache = rx;
+            _tunTxCache = tx;
+        }
+
         private void SampleTraffic()
         {
-            if (_runtime == null || !_runtime.Running) { _rateDown = 0; _rateUp = 0; return; }
-            long down = 0, up = 0;
+            if (_runtime == null || !_runtime.Running) { _rateDown = 0; _rateUp = 0; return; }            long down = 0, up = 0;
             bool fromClash = false;
             try
             {
-                Dictionary<string, string> headers = new Dictionary<string, string>();
-                if (!string.IsNullOrEmpty(_runtime.ClashSecret))
-                    headers["Authorization"] = "Bearer " + _runtime.ClashSecret;
-                WebResult result = Web.Get("http://127.0.0.1:" + _runtime.ClashPort + "/connections", 2, headers);
-                if (result.Ok)
+                if (_runtime.ClashPort > 0)
                 {
-                    JsonObject json = Json.TryParseObject(result.Body);
-                    if (json != null)
+                    Dictionary<string, string> headers = new Dictionary<string, string>();
+                    if (!string.IsNullOrEmpty(_runtime.ClashSecret))
+                        headers["Authorization"] = "Bearer " + _runtime.ClashSecret;
+                    WebResult result = Web.Get("http://127.0.0.1:" + _runtime.ClashPort + "/connections", 2, headers);
+                    if (result.Ok)
                     {
-                        long totalDown = json.GetLong("downloadTotal", 0);
-                        long totalUp = json.GetLong("uploadTotal", 0);
-                        if (_lastTotalDown <= totalDown) down = totalDown - _lastTotalDown;
-                        if (_lastTotalUp <= totalUp) up = totalUp - _lastTotalUp;
-                        _lastTotalDown = totalDown;
-                        _lastTotalUp = totalUp;
-                        fromClash = true;
-                        TrackConnections(json);
+                        JsonObject json = Json.TryParseObject(result.Body);
+                        if (json != null)
+                        {
+                            long totalDown = json.GetLong("downloadTotal", 0);
+                            long totalUp = json.GetLong("uploadTotal", 0);
+                            if (_lastTotalDown <= totalDown) down = totalDown - _lastTotalDown;
+                            if (_lastTotalUp <= totalUp) up = totalUp - _lastTotalUp;
+                            _lastTotalDown = totalDown;
+                            _lastTotalUp = totalUp;
+                            fromClash = true;
+                            TrackConnections(json);
+                        }
                     }
                 }
             }
@@ -386,11 +409,11 @@ namespace NestOfNET.Engine
 
             if (!fromClash)
             {
-                long[] tun = Network.TunBytes(AppInfo.TunName);
-                if (_lastTunRx <= tun[0]) down += tun[0] - _lastTunRx;
-                if (_lastTunTx <= tun[1]) up += tun[1] - _lastTunTx;
-                _lastTunRx = tun[0];
-                _lastTunTx = tun[1];
+                RefreshTunCache();
+                if (_lastTunRx <= _tunRxCache) down += _tunRxCache - _lastTunRx;
+                if (_lastTunTx <= _tunTxCache) up += _tunTxCache - _lastTunTx;
+                _lastTunRx = _tunRxCache;
+                _lastTunTx = _tunTxCache;
             }
 
             long seconds = 1;
@@ -763,13 +786,13 @@ namespace NestOfNET.Engine
 
             // The fragmenter now lives inside Cable Engine; there is no separate helper port.
             json["fragPort"] = 0;
-            long[] tun = Network.TunBytes(AppInfo.TunName);
+            RefreshTunCache();
             var tunJson = new JsonObject();
             tunJson["name"] = AppInfo.TunName;
-            tunJson["present"] = Network.TunPresent(AppInfo.TunName);
-            tunJson["status"] = tunJson.GetBool("present", false) ? "Up" : "Down";
-            tunJson["rxBytes"] = tun[0];
-            tunJson["txBytes"] = tun[1];
+            tunJson["present"] = _tunPresentCache;
+            tunJson["status"] = _tunPresentCache ? "Up" : "Down";
+            tunJson["rxBytes"] = _tunRxCache;
+            tunJson["txBytes"] = _tunTxCache;
             json["tun"] = tunJson;
 
             var dns = new JsonObject();
@@ -891,7 +914,6 @@ namespace NestOfNET.Engine
             engineSettings["fragMode"] = _settings.FragMode;
             json["engine"] = engineSettings;
             json["leakGuard"] = LeakGuard.Status();
-            json["endpoints"] = EndpointCache.SnapshotJson();
             json["updatedAt"] = Util.Now();
             return json;
         }
@@ -1244,12 +1266,12 @@ namespace NestOfNET.Engine
 
             if (bootMode && _settings.AutoConnect && _installed && _scope.Profiles.Count > 0)
             {
-                Log.Info("Başlangıçta bağlanma açık; 6 saniye içinde bağlanılacak");
+                Log.Info("Başlangıçta bağlanma açık; 2 saniye içinde bağlanılacak");
                 ThreadPool.QueueUserWorkItem(delegate
                 {
                     for (int attempt = 0; attempt < 3 && !_shutdown; attempt++)
                     {
-                        Thread.Sleep(attempt == 0 ? 6000 : 5000);
+                        Thread.Sleep(attempt == 0 ? 1200 : 2500);
                         if (_shutdown || _runtime.Running) return;
                         bool ok;
                         lock (_commandLock)
@@ -1277,7 +1299,7 @@ namespace NestOfNET.Engine
                 {
                     Watchdog();
                     SampleTraffic();
-                    if ((DateTime.Now - lastStateWrite).TotalSeconds >= 2)
+                    if ((DateTime.Now - lastStateWrite).TotalSeconds >= 5)
                     {
                         WriteState();
                         lastStateWrite = DateTime.Now;

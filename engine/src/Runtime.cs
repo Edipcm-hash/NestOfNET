@@ -251,6 +251,17 @@ namespace NestOfNET.Engine
             if (!string.IsNullOrEmpty(requestedMode) && requestedMode != "auto") mode = requestedMode;
             if (mode != "warp" && mode != "dpi" && mode != "auto") mode = "auto";
 
+            bool autoRequested = mode == "auto";
+            if (autoRequested)
+            {
+                string blockedDetail;
+                if (EndpointCache.WarpKnownBlocked(NetworkInfo.Ssid(), out blockedDetail))
+                {
+                    Log.Warn(blockedDetail + "; doğrudan DPI'ya geçiliyor");
+                    mode = "dpi";
+                }
+            }
+
             WarpAccount account = null;
             EndpointProbe chosen = null;
             if (mode == "warp" || mode == "auto")
@@ -260,7 +271,9 @@ namespace NestOfNET.Engine
                 if (account != null)
                 {
                     Progress.Stage("uç", "Uçlar Cable Engine ile sınanıyor");
-                    EndpointSelection selection = EndpointSelector.Select(account, Paths.CableExePath, 4, 20);
+                    bool autoProbe = mode == "auto";
+                    EndpointSelection selection = EndpointSelector.Select(account, Paths.CableExePath,
+                        autoProbe ? 1 : 4, autoProbe ? 6 : 20);
                     if (selection.Ok)
                     {
                         chosen = selection.Probe;

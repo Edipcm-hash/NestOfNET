@@ -16,10 +16,32 @@ namespace NestOfNET.Engine
         private const string Prefix = "NestOfNET-Kill-";
         private const string DnsUdp = "NestOfNET-Kill-DNS-UDP";
         private const string DnsTcp = "NestOfNET-Kill-DNS-TCP";
+        private static readonly object Gate = new object();
+        private static bool _loaded;
+        private static bool _armed;
+        private static string _armedAt = "";
+        private static List<string> _paths = new List<string>();
+        private static List<string> _rules = new List<string>();
 
         public static bool IsArmed
         {
-            get { try { return File.Exists(Paths.LeakGuardPath); } catch { return false; } }
+            get { lock (Gate) { EnsureLoadedLocked(); return _armed; } }
+        }
+
+        private static void EnsureLoadedLocked()
+        {
+            if (_loaded) return;
+            _loaded = true;
+            try
+            {
+                JsonObject state = Json.ReadFile(Paths.LeakGuardPath);
+                if (state == null) return;
+                _armed = true;
+                _armedAt = state.GetString("armedAt", "");
+                _paths = state.GetStrings("paths");
+                _rules = state.GetStrings("rules");
+            }
+            catch { }
         }
 
         public static bool Arm(ScopeConfig scope, out string detail)
@@ -68,6 +90,14 @@ namespace NestOfNET.Engine
                     return false;
                 }
                 Json.WriteFile(Paths.LeakGuardPath, state);
+                lock (Gate)
+                {
+                    _loaded = true;
+                    _armed = true;
+                    _armedAt = state.GetString("armedAt", "");
+                    _paths = paths;
+                    _rules = rules;
+                }
                 detail = rules.Count + " kural etkin";
                 Log.Ok("Kill switch etkin: " + rules.Count + " kural");
                 return true;
@@ -91,6 +121,14 @@ namespace NestOfNET.Engine
                         Shell.Run("netsh", "advfirewall firewall delete rule name=" + Shell.Quote(name), 10000);
                 }
                 if (File.Exists(Paths.LeakGuardPath)) File.Delete(Paths.LeakGuardPath);
+                lock (Gate)
+                {
+                    _loaded = true;
+                    _armed = false;
+                    _armedAt = "";
+                    _paths = new List<string>();
+                    _rules = new List<string>();
+                }
                 detail = "kapalı";
                 return true;
             }
@@ -104,18 +142,13 @@ namespace NestOfNET.Engine
         public static JsonObject Status()
         {
             var json = new JsonObject();
-            json["armed"] = IsArmed;
-            JsonObject state = Json.ReadFile(Paths.LeakGuardPath);
-            if (state != null)
+            lock (Gate)
             {
-                json["armedAt"] = state.GetString("armedAt", "");
-                json["paths"] = state.GetStrings("paths");
-                json["rules"] = state.GetStrings("rules").Count;
-            }
-            else
-            {
-                json["paths"] = new object[0];
-                json["rules"] = 0;
+                EnsureLoadedLocked();
+                json["armed"] = _armed;
+                json["armedAt"] = _armedAt;
+                json["paths"] = _paths;
+                json["rules"] = _rules.Count;
             }
             return json;
         }

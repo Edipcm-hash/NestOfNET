@@ -159,6 +159,17 @@ namespace NestOfNET.Engine
                     {
                         string dir = System.IO.Path.GetDirectoryName(path);
                         if (!string.IsNullOrEmpty(dir)) Directory.CreateDirectory(dir);
+                        try
+                        {
+                            var info = new FileInfo(path);
+                            if (info.Exists && info.Length > 4 * 1024 * 1024)
+                            {
+                                string old = path + ".1";
+                                try { if (File.Exists(old)) File.Delete(old); } catch { }
+                                File.Move(path, old);
+                            }
+                        }
+                        catch { }
                         File.AppendAllText(path, "=== " + title + " " + Util.Now() + " ===\r\n", new UTF8Encoding(false));
                     }
                     catch { _path = null; }

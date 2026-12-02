@@ -43,6 +43,10 @@ namespace NestOfNET
         private List<EventItem> _events = new List<EventItem>();
         private TrayIcon _tray;
         private DispatcherTimer _pollTimer;
+        private DateTime _lastPollAt = DateTime.MinValue;
+        private int _pollTick;
+        private string _scopeChipsSignature = "";
+        private DateTime _lastHistoryRefresh = DateTime.MinValue;
         private DispatcherTimer _eventTimer;
         private DispatcherTimer _logTimer;
         private DispatcherTimer _clockTimer;
@@ -463,7 +467,7 @@ namespace NestOfNET
 
         private void StartTimers()
         {
-            _pollTimer = new DispatcherTimer { Interval = TimeSpan.FromSeconds(1) };
+            _pollTimer = new DispatcherTimer { Interval = TimeSpan.FromMilliseconds(1500) };
             _pollTimer.Tick += delegate { PollAsync(); };
             _pollTimer.Start();
 
@@ -542,9 +546,14 @@ namespace NestOfNET
 
         private void MainWindow_StateChanged(object sender, EventArgs e)
         {
-            if (WindowState == WindowState.Minimized && _settings.TrayEnabled && _tray != null && !_renderMode)
+            if (WindowState == WindowState.Minimized)
             {
-                Hide();
+                if (_orb != null) _orb.StopAnimation();
+                if (_settings.TrayEnabled && _tray != null && !_renderMode) Hide();
+            }
+            else if (_orb != null)
+            {
+                _orb.StartAnimation();
             }
         }
 
@@ -554,6 +563,7 @@ namespace NestOfNET
             {
                 e.Cancel = true;
                 Hide();
+                if (_orb != null) _orb.StopAnimation();
                 return;
             }
             SaveUiState();
@@ -643,6 +653,8 @@ namespace NestOfNET
         private void PollAsync()
         {
             if (_polling || _engine == null) return;
+            if (!IsVisible && (DateTime.Now - _lastPollAt).TotalSeconds < 5) return;
+            _lastPollAt = DateTime.Now;
             _polling = true;
             Task.Run(delegate
             {
@@ -650,7 +662,7 @@ namespace NestOfNET
                 try
                 {
                     result.Status = _engine.Status();
-                    result.Traffic = _engine.Traffic();
+                    if ((_pollTick++ & 1) == 0) result.Traffic = _engine.Traffic();
                 }
                 catch { }
                 Dispatcher.BeginInvoke(new Action(delegate
@@ -840,6 +852,21 @@ namespace NestOfNET
 
         private void RefreshScopeChips()
         {
+            var signature = new StringBuilder();
+            if (_scope != null)
+            {
+                signature.Append(_scope.AllApps ? "1" : "0");
+                foreach (ScopeProfileView profile in _scope.Profiles())
+                {
+                    signature.Append('|').Append(profile.Id).Append(':').Append(profile.Enabled ? "1" : "0")
+                        .Append(':').Append(profile.ProcessCount).Append(':').Append(profile.DomainCount);
+                }
+            }
+            signature.Append('|').Append(L10n.Lang);
+            signature.Append('|').Append(_browserName == null ? "" : _browserName.Text);
+            string sig = signature.ToString();
+            if (sig == _scopeChipsSignature && _scopeChips.Children.Count > 0) return;
+            _scopeChipsSignature = sig;
             _scopeChips.Children.Clear();
             int custom = 0;
             if (_scope != null)
@@ -916,6 +943,7 @@ namespace NestOfNET
         {
             Show();
             if (WindowState == WindowState.Minimized) WindowState = WindowState.Normal;
+            if (_orb != null) _orb.StartAnimation();
             Activate();
             Topmost = true;
             Topmost = false;
@@ -937,6 +965,7 @@ namespace NestOfNET
         public override string ToString() { return Title + (string.IsNullOrEmpty(Hint) ? "" : "   " + Hint); }
     }
 }
+
 
 
 

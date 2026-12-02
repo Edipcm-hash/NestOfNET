@@ -102,7 +102,7 @@ if ($null -ne $dpi -and (Test-Path -LiteralPath $dpi.config)) {
     Check 'DPI TUN adi' ($config -match '"interface_name":\s*"NestOfNET"') ''
     Check 'DPI frag outbound' ($config -match '"tag":\s*"frag"') ''
     Check 'DPI hijack dns' ($config -match 'hijack-dns') ''
-    Check 'DPI Discord kapsami' ($config -match 'Discord\.exe') ''
+    Check 'DPI process scope' ($config -match '"process_name"') ''
     Check 'DPI diag inbound' ($config -match '"tag":\s*"diag-in"') ''
     Check 'DPI engine kapsam disi' (-not ($config -match 'NestOfNET\.Engine\.exe')) ''
 }

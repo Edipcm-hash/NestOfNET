@@ -377,6 +377,23 @@ namespace NestOfNET.Engine
             catch { return new long[] { 0, 0 }; }
         }
 
+        /// <summary>One adapter lookup for both presence and counters (status hot path).</summary>
+        public static bool TunSnapshot(string name, out long rx, out long tx)
+        {
+            rx = 0;
+            tx = 0;
+            try
+            {
+                NetworkInterface adapter = FindTun(name);
+                if (adapter == null) return false;
+                IPv4InterfaceStatistics stats = adapter.GetIPv4Statistics();
+                rx = stats.BytesReceived;
+                tx = stats.BytesSent;
+                return adapter.OperationalStatus == OperationalStatus.Up;
+            }
+            catch { return false; }
+        }
+
         public static bool WaitForTun(string name, int timeoutMs)
         {
             var watch = Stopwatch.StartNew();

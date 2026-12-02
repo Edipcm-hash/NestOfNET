@@ -55,11 +55,16 @@ namespace NestOfNET
             return SystemIcons.Application;
         }
 
+        private string _tooltip = "";
+
         public void SetState(string state, string tooltip)
         {
             try
             {
-                _icon.Text = string.IsNullOrEmpty(tooltip) ? "NestOfNET" : tooltip.Length > 63 ? tooltip.Substring(0, 63) : tooltip;
+                string next = string.IsNullOrEmpty(tooltip) ? "NestOfNET" : tooltip.Length > 63 ? tooltip.Substring(0, 63) : tooltip;
+                if (next == _tooltip) return;
+                _tooltip = next;
+                _icon.Text = next;
             }
             catch { }
         }

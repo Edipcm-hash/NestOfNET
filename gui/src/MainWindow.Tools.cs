@@ -162,6 +162,8 @@ namespace NestOfNET
                 _detailHistory.Text = "↓ 2.4 GB · ↑ 318 MB";
                 return;
             }
+            if ((DateTime.Now - _lastHistoryRefresh).TotalSeconds < 15) return;
+            _lastHistoryRefresh = DateTime.Now;
             if (_engine == null || !_engine.HostOnline)
             {
                 _detailHistory.Text = "—";

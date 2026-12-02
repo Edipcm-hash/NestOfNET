@@ -28,7 +28,7 @@ namespace NestOfNET
             IsHitTestVisible = false;
             SnapsToDevicePixels = true;
             _timer = new DispatcherTimer(DispatcherPriority.Render);
-            _timer.Interval = TimeSpan.FromMilliseconds(40);
+            _timer.Interval = TimeSpan.FromMilliseconds(200);
             _timer.Tick += delegate
             {
                 _angle = (_angle + (_busy ? 4.5 : 0.7)) % 360;
@@ -39,12 +39,21 @@ namespace NestOfNET
 
         public void SetState(string state, bool busy)
         {
-            _state = state ?? "not_installed";
+            string next = state ?? "not_installed";
+            if (_state == next && _busy == busy) return;
+            _state = next;
             _busy = busy;
+            _timer.Interval = TimeSpan.FromMilliseconds(busy ? 50 : 200);
             InvalidateVisual();
         }
 
         public void StopAnimation() { _timer.Stop(); }
+
+        public void StartAnimation()
+        {
+            _timer.Interval = TimeSpan.FromMilliseconds(_busy ? 50 : 200);
+            if (!_timer.IsEnabled) _timer.Start();
+        }
 
         protected override void OnRender(DrawingContext dc)
         {
@@ -369,3 +378,4 @@ namespace NestOfNET
         }
     }
 }
+

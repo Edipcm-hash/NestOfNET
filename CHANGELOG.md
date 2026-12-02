@@ -1,5 +1,18 @@
 # Değişiklik günlüğü
 
+## v2.1 — performans + tamamen kapat
+
+- **Tamamen Kapat ve Kaldır** (Ayarlar → Tehlikeli Bölge): servis, TUN adaptörü,
+  rotalar, güvenlik duvarı/kill switch kuralları, görevler ve tüm NestOfNET verileri
+  silinir; WarpCord/NetCord görevleri geri açılır. Uygulama klasörü korunur.
+- **Performans**: WARP negatif cache, 1 uç/6 sn auto probe, TUN/status/leak cache,
+  250 ms process-owner snapshot, 1,5 sn UI poll, gizli pencerede 5 sn poll.
+- **Grafik**: pürüzsüz çift seri, gradyan alan, güzel sayı ekseni, zaman etiketleri,
+  hover crosshair/tooltip.
+- **Log**: 4 MB rotasyon, events trim.
+- Doğrulama: 34/34 sözleşme testi; canlı purge sonrası veri/servis/TUN/firewall temiz,
+  Wi-Fi varsayılan rotası ve internet geri döndü.
+
 ## v2.0.0 — servis, profiller, kill switch
 
 - **Windows servisi**: `NestOfNET` SCM servisi, otomatik başlangıç ve 5/15/30 sn

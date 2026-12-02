@@ -73,6 +73,10 @@ powershell -ExecutionPolicy Bypass -File install.ps1
 - **Logs** — Engine / Tunnel / Fragmenter / Guardian tabs, search, copy.
 - **Settings** — language, connect at startup, fallback engine, kill switch, tray,
   notifications, service status, shortcut, diagnostics bundle, update check.
+- **Shut Down and Remove** — the red button in Settings → Danger Zone removes the service,
+  TUN adapter, routes, firewall/kill-switch rules, tasks and all NestOfNET data. WarpCord/
+  NetCord tasks are restored and their data is kept. The application folder (`dist`) is not
+  deleted.
 
 `Ctrl+K` opens the command palette, `Ctrl+,` settings, `F5` refreshes.
 

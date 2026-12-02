@@ -766,6 +766,20 @@
                             </StackPanel>
                         </Grid>
 
+                        <Border Style="{StaticResource Card}" Padding="20" Margin="0,14,0,0"
+                                Background="#2A160E18" BorderBrush="#66FF6B81">
+                            <Grid>
+                                <StackPanel Margin="0,0,220,0">
+                                    <TextBlock Text="TEHLİKELİ BÖLGE" Style="{StaticResource Caption}" Foreground="{StaticResource DangerBrush}" />
+                                    <TextBlock Text="Bağlantıyı ve tüm izleri kaldır" FontSize="16" FontWeight="SemiBold" Margin="0,7,0,0" />
+                                    <TextBlock Text="Servisi, TUN adaptörünü, rota ve güvenlik duvarı kurallarını, görevleri ve tüm NestOfNET verilerini siler. WarpCord/NetCord görevleri geri açılır; onların verileri korunur." Style="{StaticResource Body}" FontSize="10.5" Margin="0,5,0,0" TextWrapping="Wrap" />
+                                    <TextBlock Text="Bu işlem geri alınamaz. Uygulama klasörü (dist) silinmez." FontSize="9.5" Foreground="{StaticResource DangerBrush}" Margin="0,7,0,0" />
+                                </StackPanel>
+                                <Button x:Name="PurgeButton" Style="{StaticResource DangerButton}" Content="Tamamen Kapat ve Kaldır"
+                                        HorizontalAlignment="Right" VerticalAlignment="Center" Width="210" />
+                            </Grid>
+                        </Border>
+
                         <Border Style="{StaticResource Card}" Padding="20" Margin="0,14,0,0">
                             <Grid>
                                 <StackPanel Orientation="Horizontal">

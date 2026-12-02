@@ -75,6 +75,7 @@ NestOfNET.Engine.exe --host [--boot]
 NestOfNET.Engine.exe --connect [--mode auto|warp|dpi] [--dry-run] [--json]
                               [--force-account] [--endpoint IP:PORT] [--scope <file>]
 NestOfNET.Engine.exe --disconnect|--repair|--status|--uninstall [--json]
+NestOfNET.Engine.exe --purge [--json]   (service + TUN + firewall + all data)
 NestOfNET.Engine.exe --detect [--json] [--list] [--exe <path>]
 NestOfNET.Engine.exe --diagnose [--json] [--bundle <zip>]
 NestOfNET.Engine.exe --test-endpoints [--json]

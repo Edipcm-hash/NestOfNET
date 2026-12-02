@@ -449,8 +449,7 @@ namespace NestOfNET.Engine
         public static void AddFirewallRules()
         {
             string engine = EnginePath();
-            string singbox = Paths.SingBoxPath;
-            string[] programs = new string[] { engine, singbox };
+            string[] programs = new string[] { engine, Paths.CableExePath, Paths.SingBoxPath };
             foreach (string program in programs)
             {
                 if (!File.Exists(program)) continue;
@@ -465,11 +464,57 @@ namespace NestOfNET.Engine
 
         public static void RemoveFirewallRules()
         {
-            foreach (string suffix in new string[] { AppInfo.EngineFile, "sing-box.exe" })
+            foreach (string suffix in new string[] { AppInfo.EngineFile, "cable.exe", "usque.exe", "sing-box.exe" })
             {
                 Shell.Run("netsh", "advfirewall firewall delete rule name=" +
                           Shell.Quote(AppInfo.FirewallPrefix + " " + suffix), 10000);
             }
+        }
+
+        /// <summary>
+        /// Removes every rule whose visible name starts with NestOfNET, including kill
+        /// switch rules that may be left behind if a previous process was killed.
+        /// </summary>
+        public static void RemoveAllFirewallRules()
+        {
+            RemoveFirewallRules();
+            try
+            {
+                ProcessResult show = Shell.Run("netsh", "advfirewall firewall show rule name=all", 30000);
+                if (string.IsNullOrEmpty(show.StdOut)) return;
+                foreach (string raw in show.StdOut.Split(new string[] { "\r\n", "\n" }, StringSplitOptions.None))
+                {
+                    int colon = raw.IndexOf(':');
+                    if (colon <= 0) continue;
+                    string name = raw.Substring(colon + 1).Trim();
+                    if (!name.StartsWith(AppInfo.FirewallPrefix, StringComparison.OrdinalIgnoreCase)) continue;
+                    if (name.Length > 200) continue;
+                    Shell.Run("netsh", "advfirewall firewall delete rule name=" + Shell.Quote(name), 10000);
+                }
+            }
+            catch { }
+        }
+
+        /// <summary>
+        /// Best-effort removal of the TUN adapter and its routes after Cable Engine stops.
+        /// Cable normally cleans up; this handles a crash or a half-removed adapter.
+        /// </summary>
+        public static void RemoveTunLeftovers()
+        {
+            try
+            {
+                Shell.Run("netsh", "interface set interface name=" + Shell.Quote(AppInfo.TunName) + " admin=disable", 12000);
+            }
+            catch { }
+            try
+            {
+                string script =
+                    "$ErrorActionPreference='SilentlyContinue';" +
+                    "Get-NetRoute -InterfaceAlias '" + AppInfo.TunName + "' | Remove-NetRoute -Confirm:$false;" +
+                    "Get-PnpDevice -FriendlyName '" + AppInfo.TunName + "' | ForEach-Object { pnputil /remove-device $_.InstanceId | Out-Null }";
+                Shell.Run("powershell.exe", "-NoProfile -ExecutionPolicy Bypass -Command " + Shell.Quote(script), 30000);
+            }
+            catch { }
         }
 
         // ---------------------------------------------------------- binaries --

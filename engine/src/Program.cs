@@ -23,6 +23,7 @@ namespace NestOfNET.Engine
         public bool Status;
         public bool Repair;
         public bool Uninstall;
+        public bool Purge;
         public bool Detect;
         public bool Diagnose;
         public bool TestEndpoints;
@@ -71,6 +72,7 @@ namespace NestOfNET.Engine
                     case "--status": options.Status = true; break;
                     case "--repair": options.Repair = true; break;
                     case "--uninstall": options.Uninstall = true; break;
+                    case "--purge": options.Purge = true; break;
                     case "--detect": options.Detect = true; break;
                     case "--diagnose": options.Diagnose = true; break;
                     case "--test-endpoints": options.TestEndpoints = true; break;
@@ -131,6 +133,7 @@ namespace NestOfNET.Engine
             builder.AppendLine("  NestOfNET.Engine.exe --connect [--mode auto|warp|dpi] [--endpoint IP:PORT]");
             builder.AppendLine("                              [--scope dosya.json] [--dry-run] [--force-account] [--json]");
             builder.AppendLine("  NestOfNET.Engine.exe --disconnect|--repair|--status|--uninstall [--json]");
+            builder.AppendLine("  NestOfNET.Engine.exe --purge [--json]   (servis + TUN + firewall + tüm veriler)");
             builder.AppendLine("  NestOfNET.Engine.exe --detect [--json] [--list] [--exe yol]");
             builder.AppendLine("  NestOfNET.Engine.exe --diagnose [--json]");
             builder.AppendLine("  NestOfNET.Engine.exe --test-endpoints [--json]");
@@ -204,7 +207,7 @@ namespace NestOfNET.Engine
             bool needsAdmin = options.Connect && !options.DryRun || options.Disconnect || options.Repair ||
                               options.Uninstall || options.Host || options.TestEndpoints ||
                               options.InstallService || options.UninstallService ||
-                              options.LeakArm || options.LeakDisarm;
+                              options.LeakArm || options.LeakDisarm || options.Purge;
             if (needsAdmin && !Native.IsAdmin())
             {
                 if (options.NoElevate)
@@ -232,6 +235,7 @@ namespace NestOfNET.Engine
                 if (options.Status) return Commands.Status(options);
                 if (options.Repair) return Commands.Repair(options);
                 if (options.Uninstall) return Commands.Uninstall(options);
+                if (options.Purge) return Commands.Purge(options);
                 if (options.Detect) return Commands.Detect(options);
                 if (options.Diagnose) return Commands.Diagnose(options);
                 if (options.TestEndpoints) return Commands.TestEndpoints(options);

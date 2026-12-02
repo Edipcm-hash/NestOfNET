@@ -314,6 +314,7 @@ namespace NestOfNET.Engine
                     {
                         string name = Path.GetFileName(path);
                         if (string.Equals(name, "sing-box.exe", StringComparison.OrdinalIgnoreCase) ||
+                            string.Equals(name, "cable.exe", StringComparison.OrdinalIgnoreCase) ||
                             string.Equals(name, AppInfo.EngineFile, StringComparison.OrdinalIgnoreCase))
                         {
                             try { process.Kill(); process.WaitForExit(3000); } catch { }
@@ -483,6 +484,113 @@ namespace NestOfNET.Engine
             if (options.Json) Console.WriteLine("{\"ok\":true}");
             else Console.WriteLine("NestOfNET kaldırıldı. WarpCord/NetCord görevleri geri açıldı.");
             return 0;
+        }
+
+        public static int Purge(CliOptions options)
+        {
+            var report = new JsonObject();
+            var steps = new List<object>();
+            var errors = new List<object>();
+            try
+            {
+                EngineSettings settings = EngineSettings.Load();
+
+                bool serviceStopped = SystemAccess.StopService();
+                bool serviceDeleted = SystemAccess.DeleteService();
+                steps.Add(serviceDeleted ? "Windows servisi kaldırıldı" : "Windows servisi yok/duraklatıldı");
+
+                ControlClient client = ControlClient.Discover();
+                if (client != null)
+                {
+                    try { client.Command("shutdown"); } catch { }
+                    client.Dispose();
+                    var watch = Stopwatch.StartNew();
+                    while (watch.ElapsedMilliseconds < 10000)
+                    {
+                        ControlClient probe = ControlClient.Discover();
+                        if (probe == null) break;
+                        probe.Dispose();
+                        Thread.Sleep(250);
+                    }
+                }
+
+                KillHostProcess();
+                StopLocalRuntime();
+                SystemAccess.KillStaleCable();
+                steps.Add("Motor ve yardımcı süreçler kapatıldı");
+
+                List<string> notes;
+                SystemAccess.RestoreOldApps(settings.PausedApps, out notes);
+                SystemAccess.DeleteTask(AppInfo.TaskHost);
+                SystemAccess.DeleteTask(AppInfo.TaskGuard);
+                steps.Add("WarpCord/NetCord görevleri geri açıldı");
+
+                string leakDetail;
+                LeakGuard.Disarm(out leakDetail);
+                SystemAccess.RemoveAllFirewallRules();
+                steps.Add("Kill switch ve güvenlik duvarı kuralları silindi");
+
+                SystemAccess.RemoveTunLeftovers();
+                steps.Add("TUN adaptörü ve rotalar temizlendi");
+
+                DeleteDirectory(Paths.DataDir, errors, "veri");
+                DeleteDirectory(Paths.UserDir, errors, "kullanıcı verisi");
+                DeleteDirectory(Paths.EngineCacheDir, errors, "motor önbelleği");
+
+                foreach (string startMenu in new string[]
+                {
+                    Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.CommonStartMenu), "Programs", "NestOfNET"),
+                    Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.ApplicationData), @"Microsoft\Windows\Start Menu\Programs\NestOfNET")
+                })
+                {
+                    try { if (Directory.Exists(startMenu)) Directory.Delete(startMenu, true); } catch { }
+                }
+                try
+                {
+                    string desktop = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.DesktopDirectory), "NestOfNET.lnk");
+                    if (File.Exists(desktop)) File.Delete(desktop);
+                }
+                catch { }
+
+                report["serviceStopped"] = serviceStopped;
+                report["serviceDeleted"] = serviceDeleted;
+                report["dataDir"] = Paths.DataDir;
+                report["appDir"] = Paths.AppDir;
+                report["errors"] = errors;
+                report["steps"] = steps;
+                report["ok"] = errors.Count == 0;
+            }
+            catch (Exception ex)
+            {
+                errors.Add(ex.Message);
+                report["ok"] = false;
+                report["error"] = ex.Message;
+                report["steps"] = steps;
+                report["errors"] = errors;
+            }
+
+            try { Json.WriteFile(Paths.PurgeResultPath, report); } catch { }
+            if (options.Json) Console.WriteLine(Json.Serialize(report, true));
+            else
+            {
+                foreach (object step in steps) Console.WriteLine("[ OK ] " + Convert.ToString(step));
+                foreach (object error in errors) Console.WriteLine("[FAIL] " + Convert.ToString(error));
+                Console.WriteLine(report.GetBool("ok", false)
+                    ? "NestOfNET tamamen kapatıldı; bağlantı ve veriler kaldırıldı."
+                    : "NestOfNET kaldırılamadı; hataları inceleyin.");
+            }
+            return report.GetBool("ok", false) ? 0 : 7;
+        }
+
+        private static void DeleteDirectory(string path, List<object> errors, string label)
+        {
+            if (string.IsNullOrEmpty(path) || !Directory.Exists(path)) return;
+            for (int attempt = 0; attempt < 8; attempt++)
+            {
+                try { Directory.Delete(path, true); return; }
+                catch { Thread.Sleep(400); }
+            }
+            errors.Add(label + " silinemedi: " + path);
         }
 
         private static void KillHostProcess()

@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using System.ComponentModel;
 using System.Diagnostics;
 using System.IO;
 using System.IO.Compression;
@@ -152,6 +153,81 @@ namespace NestOfNET
             finally
             {
                 _suppress = false;
+            }
+        }
+
+        private async void PurgeAsync()
+        {
+            if (_busy || _purged || _renderMode) return;
+            MessageBoxResult confirm = MessageBox.Show(
+                "NestOfNET tamamen kapatılacak.\n\n" +
+                "• Windows servisi ve görevleri silinecek\n" +
+                "• TUN adaptörü, rota ve güvenlik duvarı kuralları kaldırılacak\n" +
+                "• Tüm NestOfNET verileri, profilleri ve WARP hesabı silinecek\n" +
+                "• WarpCord/NetCord görevleri geri açılacak (verileri korunur)\n\n" +
+                "Bu işlem geri alınamaz. Devam edilsin mi?",
+                "Tamamen Kapat ve Kaldır", MessageBoxButton.YesNo, MessageBoxImage.Warning);
+            if (confirm != MessageBoxResult.Yes) return;
+
+            SetBusy(true, "Tamamen kaldırılıyor");
+            if (_purgeButton != null) _purgeButton.IsEnabled = false;
+            string tempEngine = null;
+            try
+            {
+                string engine = GuiPaths.ResolveEngine();
+                if (string.IsNullOrEmpty(engine) || !File.Exists(engine))
+                    throw new InvalidOperationException("Motor bulunamadı.");
+                tempEngine = Path.Combine(Path.GetTempPath(), "NestOfNET-purge-engine.exe");
+                try { if (File.Exists(tempEngine)) File.Delete(tempEngine); } catch { }
+                File.Copy(engine, tempEngine, true);
+
+                var info = new ProcessStartInfo(tempEngine, "--purge --json");
+                info.UseShellExecute = true;
+                info.Verb = "runas";
+                info.WindowStyle = ProcessWindowStyle.Hidden;
+                int exitCode;
+                using (Process process = Process.Start(info))
+                {
+                    if (process == null) throw new InvalidOperationException("Kaldırma işlemi başlatılamadı.");
+                    await Task.Run(delegate { process.WaitForExit(); });
+                    exitCode = process.ExitCode;
+                }
+                if (exitCode != 0)
+                {
+                    MessageBox.Show(
+                        "Kaldırma tamamlanamadı (çıkış " + exitCode + ").\n" +
+                        "Bazı dosyalar kullanımda olabilir; uygulamayı kapatıp tekrar deneyin.",
+                        "NestOfNET", MessageBoxButton.OK, MessageBoxImage.Error);
+                    return;
+                }
+
+                _purged = true;
+                _exiting = true;
+                MessageBox.Show(
+                    "NestOfNET tamamen kapatıldı.\n\n" +
+                    "Servis, TUN adaptörü, firewall kuralları, görevler ve tüm NestOfNET verileri kaldırıldı. " +
+                    "WarpCord/NetCord görevleri geri açıldı; bilgisayar normal bağlantısına döndü.\n\n" +
+                    "Uygulama klasörü (dist) silinmedi.",
+                    "NestOfNET", MessageBoxButton.OK, MessageBoxImage.Information);
+                Close();
+            }
+            catch (Win32Exception ex)
+            {
+                if (ex.NativeErrorCode != 1223)
+                    MessageBox.Show("Kaldırma başlatılamadı: " + ex.Message, "NestOfNET", MessageBoxButton.OK, MessageBoxImage.Error);
+            }
+            catch (Exception ex)
+            {
+                MessageBox.Show("Kaldırma hatası: " + ex.Message, "NestOfNET", MessageBoxButton.OK, MessageBoxImage.Error);
+            }
+            finally
+            {
+                try { if (!string.IsNullOrEmpty(tempEngine) && File.Exists(tempEngine)) File.Delete(tempEngine); } catch { }
+                if (!_purged)
+                {
+                    SetBusy(false, "");
+                    if (_purgeButton != null) _purgeButton.IsEnabled = true;
+                }
             }
         }
 

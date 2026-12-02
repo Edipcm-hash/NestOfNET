@@ -84,6 +84,8 @@ namespace NestOfNET
         private TextBox _profileNameBox, _profileSsidBox, _profileStartBox, _profileEndBox;
         private TextBlock _profileAutoInfo;
         private Button _saveProfileButton, _profileAutoButton;
+        private Button _purgeButton;
+        private bool _purged;
         private JsonObject _profilesJson;
         private RadioButton _modeAuto, _modeWarp, _modeDpi, _langTr, _langEn;
         private RadioButton _logTabEngine, _logTabTunnel, _logTabFrag, _logTabGuard;
@@ -282,6 +284,7 @@ namespace NestOfNET
             _profileAutoInfo = F<TextBlock>("ProfileAutoInfo");
             _saveProfileButton = F<Button>("SaveProfileButton");
             _profileAutoButton = F<Button>("ProfileAutoButton");
+            _purgeButton = F<Button>("PurgeButton");
             _toast = F<Border>("Toast");
             _toastIcon = F<TextBlock>("ToastIcon");
             _toastText = F<TextBlock>("ToastText");
@@ -353,6 +356,7 @@ namespace NestOfNET
             _openLogsButton.Click += delegate { ShowPage("logs"); };
             _saveProfileButton.Click += delegate { SaveCurrentProfile(); };
             _profileAutoButton.Click += delegate { SetProfileAuto(); };
+            _purgeButton.Click += delegate { PurgeAsync(); };
 
             _detectButton.Click += delegate { DetectBrowserAsync(); };
             _addAppButton.Click += delegate { AddApp(); };
@@ -566,7 +570,7 @@ namespace NestOfNET
                 if (_orb != null) _orb.StopAnimation();
                 return;
             }
-            SaveUiState();
+            if (!_purged) SaveUiState();
             if (_tray != null) { _tray.Dispose(); _tray = null; }
         }
 

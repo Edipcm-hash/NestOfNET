@@ -88,6 +88,7 @@ namespace NestOfNET.Engine
         public static string LeakGuardPath { get { return Path.Combine(DataDir, "leak-guard.json"); } }
         public static string ProfilesPath { get { return Path.Combine(DataDir, "profiles.json"); } }
         public static string EndpointsPath { get { return Path.Combine(DataDir, "endpoints.json"); } }
+        public static string PurgeResultPath { get { return Path.Combine(Path.GetTempPath(), "NestOfNET-purge.json"); } }
         public static string ConfigPath { get { return Path.Combine(DataDir, "config.json"); } }
         public static string ProbeDir { get { return Path.Combine(DataDir, "probe"); } }
         public static string HostLogPath { get { return Path.Combine(DataDir, "host.log"); } }

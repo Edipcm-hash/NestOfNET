@@ -21,7 +21,7 @@ if ($KeepData) {
     & $engine --uninstall-service
     Write-Host 'Servis kaldırıldı; veri klasörü korundu.' -ForegroundColor Yellow
 } else {
-    & $engine --uninstall --yes
+    & $engine --purge --json
 }
 if ($LASTEXITCODE -ne 0 -and $LASTEXITCODE -ne 3) { throw "Kaldırma başarısız (çıkış $LASTEXITCODE)" }
 

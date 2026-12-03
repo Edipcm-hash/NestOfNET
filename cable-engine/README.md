@@ -3,8 +3,7 @@
 **[Türkçe](README.tr.md)** | English
 
 **A VPN/data-plane engine written from scratch in C# for Windows.** It replaces sing-box
-inside [NestOfNET](https://github.com/Edipcm-hash/NestOfNET) (the successor of WarpCord and
-NetCord), but it is a standalone project with no dependency on any app.
+inside [NestOfNET](https://github.com/Edipcm-hash/NestOfNET) (NestOfNET), but it is a standalone project with no dependency on any app.
 
 Version **v1.0-C.E** · MIT · Windows 10 1809+ / 11 (x64) · .NET Framework 4.8 · no SDK, no NuGet,
 no Python, no downloads at install time.
@@ -127,8 +126,8 @@ cable.exe --dpi-test --full   :: data plane test against a pinned target
 
 ### sing-box compatibility
 
-`cable.exe run -c config.json` starts the tunnel from a sing-box config — the subset WarpCord
-and NetCord generate (TUN inbound, WireGuard endpoint, DoH DNS, domain/process/path rules,
+`cable.exe run -c config.json` starts the tunnel from a sing-box config — the subset NestOfNET
+generates (TUN inbound, WireGuard endpoint, DoH DNS, domain/process/path rules,
 `final`). `cable.exe check -c config.json` validates it and `cable.exe version` answers the
 version. That is why the legacy apps only had to replace `bin\sing-box.exe` with this binary:
 their config builder, scheduled tasks, status scripts and GUI keep working unchanged.
@@ -175,5 +174,6 @@ Everything below was measured on Windows 11 25H2, x64, on a Turkish ISP line.
 
 MIT. Not affiliated with WireGuard (a registered trademark of Jason A. Donenfeld), Cloudflare
 or Discord. Use it within the laws of your country.
+
 
 

@@ -353,18 +353,12 @@ namespace NestOfNET.Engine
             EngineSettings settings = EngineSettings.Load();
             settings.Mode = "dpi";
             settings.AutoConnect = false;
-            settings.PausedApps.Add(new PausedApp
-            {
-                App = "WarpCord",
-                DataDir = @"C:\ProgramData\DiscordTunnel",
-                Tasks = new List<string>(new string[] { "DiscordOnlyTunnel" }),
-                Running = new List<string>(new string[] { "DiscordOnlyTunnel" })
-            });
+            settings.KillSwitch = true;
             settings.Save();
             EngineSettings again = EngineSettings.Load();
             Check("ayar modu", again.Mode == "dpi");
             Check("ayar autoConnect", !again.AutoConnect);
-            Check("ayar duraklatma", again.PausedApps.Count == 1 && again.PausedApps[0].App == "WarpCord");
+            Check("ayar kill switch", again.KillSwitch);
         }
 
         private static byte[] Hex(string value)

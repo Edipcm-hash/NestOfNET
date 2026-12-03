@@ -12,7 +12,7 @@ namespace Cable
     /// End-to-end test of the local data plane without WARP: the app's TCP is captured on
     /// our TUN, terminated by our stack, and dialled through the local TLS-fragmenting proxy
     /// (DPI mode). Only the target's own /32 routes are installed, so nothing else on the
-    /// machine is disturbed and the running WarpCord/NestOfNET tunnel is untouched.
+    /// machine is disturbed and the running NestOfNET tunnel is untouched.
     /// </summary>
     internal static class DpiTestCommand
     {
@@ -215,6 +215,7 @@ namespace Cable
         }
     }
 }
+
 
 
 

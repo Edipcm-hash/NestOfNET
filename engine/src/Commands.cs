@@ -264,12 +264,7 @@ namespace NestOfNET.Engine
             }
             else
             {
-                EngineSettings settings = EngineSettings.Load();
                 StopLocalRuntime();
-                List<string> notes;
-                SystemAccess.RestoreOldApps(settings.PausedApps, out notes);
-                settings.PausedApps = new List<PausedApp>();
-                settings.Save();
                 WriteStoppedState();
             }
             bool ok = result == null || result.GetBool("ok", false);
@@ -369,6 +364,7 @@ namespace NestOfNET.Engine
             minimal["state"] = installed ? "disconnected" : "not_installed";
             minimal["mode"] = ScopeConfig.Load().Mode;
             minimal["modeLabel"] = "Otomatik";
+            minimal["scope"] = ScopeConfig.Load().ToJson();
             minimal["publicIp"] = "";
             minimal["updatedAt"] = Util.Now();
             minimal["host"] = new JsonObject().Add("running", false);
@@ -405,14 +401,6 @@ namespace NestOfNET.Engine
                 Console.WriteLine("  Trafik    : ↓ " + Util.FormatBytes(traffic.GetLong("rx", 0)) +
                                   "  ↑ " + Util.FormatBytes(traffic.GetLong("tx", 0)));
             }
-            var paused = new List<object>();
-            foreach (object item in snapshot.GetArray("pausedApps")) paused.Add(item);
-            if (paused.Count > 0)
-            {
-                var names = new List<string>();
-                foreach (object item in paused) names.Add(Convert.ToString(item));
-                Console.WriteLine("  Devralınan: " + string.Join(", ", names.ToArray()));
-            }
             Console.WriteLine();
         }
 
@@ -434,7 +422,6 @@ namespace NestOfNET.Engine
 
         public static int Uninstall(CliOptions options)
         {
-            EngineSettings settings = EngineSettings.Load();
             ControlClient client = ControlClient.Discover();
             if (client != null)
             {
@@ -453,8 +440,6 @@ namespace NestOfNET.Engine
             StopLocalRuntime();
             SystemAccess.StopService();
             SystemAccess.DeleteService();
-            List<string> notes;
-            SystemAccess.RestoreOldApps(settings.PausedApps, out notes);
             SystemAccess.DeleteTask(AppInfo.TaskHost);
             SystemAccess.DeleteTask(AppInfo.TaskGuard);
             SystemAccess.RemoveFirewallRules();
@@ -482,7 +467,7 @@ namespace NestOfNET.Engine
             }
             catch { }
             if (options.Json) Console.WriteLine("{\"ok\":true}");
-            else Console.WriteLine("NestOfNET kaldırıldı. WarpCord/NetCord görevleri geri açıldı.");
+            else Console.WriteLine("NestOfNET kaldırıldı.");
             return 0;
         }
 
@@ -493,8 +478,6 @@ namespace NestOfNET.Engine
             var errors = new List<object>();
             try
             {
-                EngineSettings settings = EngineSettings.Load();
-
                 bool serviceStopped = SystemAccess.StopService();
                 bool serviceDeleted = SystemAccess.DeleteService();
                 steps.Add(serviceDeleted ? "Windows servisi kaldırıldı" : "Windows servisi yok/duraklatıldı");
@@ -519,11 +502,9 @@ namespace NestOfNET.Engine
                 SystemAccess.KillStaleCable();
                 steps.Add("Motor ve yardımcı süreçler kapatıldı");
 
-                List<string> notes;
-                SystemAccess.RestoreOldApps(settings.PausedApps, out notes);
                 SystemAccess.DeleteTask(AppInfo.TaskHost);
                 SystemAccess.DeleteTask(AppInfo.TaskGuard);
-                steps.Add("WarpCord/NetCord görevleri geri açıldı");
+                steps.Add("NestOfNET görevleri kaldırıldı");
 
                 string leakDetail;
                 LeakGuard.Disarm(out leakDetail);

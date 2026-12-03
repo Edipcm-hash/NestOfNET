@@ -1,7 +1,7 @@
 #Requires -RunAsAdministrator
 <#
-    NestOfNET v2 uninstaller. Stops the service, restores WarpCord/NetCord tasks,
-    removes firewall rules and deletes C:\ProgramData\NestOfNET.
+    NestOfNET v2 uninstaller. Stops the service and removes all NestOfNET data.
+    WarpCord and NetCord are retired; only NestOfNET remains.
 #>
 [CmdletBinding()]
 param(
@@ -27,4 +27,4 @@ if ($LASTEXITCODE -ne 0 -and $LASTEXITCODE -ne 3) { throw "Kaldırma başarısı
 
 $startMenu = Join-Path $env:ProgramData 'Microsoft\Windows\Start Menu\Programs\NestOfNET'
 if (Test-Path -LiteralPath $startMenu) { Remove-Item -LiteralPath $startMenu -Recurse -Force }
-Write-Host 'NestOfNET kaldırıldı. WarpCord/NetCord görevleri geri açıldı.' -ForegroundColor Green
+Write-Host 'NestOfNET kaldırıldı. Tek uygulama NestOfNET.' -ForegroundColor Green

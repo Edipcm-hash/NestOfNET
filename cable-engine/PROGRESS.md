@@ -119,7 +119,7 @@ Soak (host üzerinden, 70 s): **30/30 HTTP 200**, gecikme 16 ms, 420/446 paket, 
 
 ### Test ortamı notu
 
-Testler sırasında WarpCord/NestOfNET görevleri **durduruldu ve devre dışı bırakıldı**
+Testler sırasında NestOfNET görevleri **durduruldu ve devre dışı bırakıldı**
 (`test/takeover.ps1 -Stop`), böylece rota tablosu Cable Engine'e ait oldu. Geri açmak için:
 
 ```powershell
@@ -141,6 +141,7 @@ dist\cable.exe --run --mode dpi --frag 1081 --host discord.com --ip 162.159.128.
 dist\cable.exe --tls-test one.one.one.one 1.1.1.1
 python test\wg_responder.py --port 51821
 ```
+
 
 
 

@@ -229,10 +229,6 @@ namespace NestOfNET
             host["controlPort"] = 9098;
             json["host"] = host;
 
-            var paused = new List<object>();
-            if (state == "healthy") paused.Add("WarpCord");
-            json["pausedApps"] = paused;
-
             var heal = new JsonObject();
             heal["lastRun"] = "2026-11-30 05:12:00";
             heal["status"] = "healthy";
@@ -373,7 +369,7 @@ namespace NestOfNET
                 "05:19:52  [ OK ] Varsayılan tarayıcı: Brave (D:\\Brave\\...\\brave.exe)",
                 "05:19:53  [ -- ] Tünel yapılandırması üretiliyor",
                 "05:19:53  [ -- ] sing-box yapılandırmayı denetliyor",
-                "05:19:53  [ OK ] WarpCord görevleri NestOfNET için duraklatıldı (silinmedi)",
+                "05:19:53  [ OK ] Tek uygulama: NestOfNET",
                 "05:19:53  ====> WARP uçları deneniyor (6 aday)",
                 "05:19:54  [ OK ] 162.159.192.2:2408 -> 84 ms",
                 "05:19:54  [ OK ] sing-box başladı (pid 13016)",

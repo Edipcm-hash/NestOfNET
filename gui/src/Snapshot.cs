@@ -144,7 +144,6 @@ namespace NestOfNET
         public bool AllApps;
         public BrowserInfoView Browser = new BrowserInfoView();
         public HostInfo Host = new HostInfo();
-        public List<string> PausedApps = new List<string>();
         public List<TopAppInfo> TopApps = new List<TopAppInfo>();
         public string LastError = "";
         public string UpdatedAt = "";
@@ -277,8 +276,6 @@ namespace NestOfNET
                     ControlPort = host.GetInt("controlPort", 0)
                 };
             }
-
-            snapshot.PausedApps = json.GetStrings("pausedApps");
 
             JsonObject heal = json.GetObject("heal");
             if (heal != null)

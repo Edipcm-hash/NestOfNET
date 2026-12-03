@@ -12,7 +12,7 @@ namespace Cable
     /// Proves the TUN mechanics without a tunnel: create the adapter, give it an address,
     /// route one /32 into it, make a real connection attempt and show the packets the
     /// kernel hands us. Touches only a single host route, so the machine's normal network
-    /// (and any running WarpCord/NestOfNET tunnel) is not disturbed.
+    /// (and any running NestOfNET tunnel) is not disturbed.
     /// </summary>
     internal static class TunTestCommand
     {
@@ -126,6 +126,7 @@ namespace Cable
         }
     }
 }
+
 
 
 

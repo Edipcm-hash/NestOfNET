@@ -4,7 +4,7 @@
 
 - **Tamamen Kapat ve Sıfırla** (Ayarlar → Tehlikeli Bölge): servis, TUN adaptörü,
   rotalar, güvenlik duvarı/kill switch kuralları, görevler ve tüm NestOfNET verileri
-  silinir; WarpCord/NetCord görevleri geri açılır. Uygulama klasörü korunur.
+  silinir; tek uygulama NestOfNET kalır. Uygulama klasörü korunur.
 - **Performans**: WARP negatif cache, 1 uç/6 sn auto probe, TUN/status/leak cache,
   250 ms process-owner snapshot, 1,5 sn UI poll, gizli pencerede 5 sn poll.
 - **Grafik**: pürüzsüz çift seri, gradyan alan, güzel sayı ekseni, zaman etiketleri,

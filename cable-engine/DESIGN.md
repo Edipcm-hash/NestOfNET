@@ -1,6 +1,6 @@
 # Cable Engine — tasarım sözleşmesi
 
-**Amaç:** WarpCord / NetCord / NestOfNET'in bugün sing-box'tan aldığı veri düzlemini
+**Amaç:** NestOfNET'in bugün sing-box'tan aldığı veri düzlemini
 kendi C# kodumuzla sağlamak. Dış ikili yok, indirme yok, GPL yok, tek süreç.
 
 - Ürün: **Cable Engine** · sürüm 0.1.0 (v1.0 = NestOfNET paritesi)
@@ -114,4 +114,5 @@ mtu, fragPort, log/event sink. Başlatma hedefi < 400 ms, durdurma < 300 ms.
 
 IPv6 tünelleme (v0.2), çoklu eş (tek WARP eşi), gelen bağlantılar, siteler arası roaming,
 UDP üzerinden gelen ICMP hata raporlarının tam eşlemesi.
+
 

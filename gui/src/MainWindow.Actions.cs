@@ -98,7 +98,7 @@ namespace NestOfNET
                 }
                 _snap = await Task.Run(delegate { return _engine.Status(); });
                 ApplySnapshot(_snap);
-                if (ok) Toast("Bağlantı kesildi", "WarpCord/NetCord görevleri geri açıldı.");
+                if (ok) Toast("Bağlantı kesildi", "NestOfNET tüneli kapatıldı.");
                 else ToastError("Bağlantı kesilemedi");
             }
             finally

@@ -148,14 +148,6 @@ namespace NestOfNET.Engine
             LoadStats();
             DetectBrowser();
             WriteControlToken();
-            if (!_settings.AutoConnect && _settings.PausedApps != null && _settings.PausedApps.Count > 0)
-            {
-                List<string> notes;
-                SystemAccess.RestoreOldApps(_settings.PausedApps, out notes);
-                _settings.PausedApps = new List<PausedApp>();
-                _settings.Save();
-                AddEvent("disconnect", "Önceki oturumdan kalan uygulama görevleri geri açıldı");
-            }
             Log.Init(Paths.HostLogPath, "NestOfNET host", true);
             // Do not mirror every warning into the UI timeline: endpoint probe
             // failures are diagnostic noise. Only explicit events are surfaced.
@@ -874,10 +866,6 @@ namespace NestOfNET.Engine
                 tasks.Add(TaskJson(AppInfo.TaskGuard, "Ready"));
             }
             json["tasks"] = tasks;
-
-            var paused = new List<object>();
-            foreach (PausedApp app in _settings.PausedApps) paused.Add(app.App);
-            json["pausedApps"] = paused;
 
             var heal = new JsonObject();
             heal["lastRun"] = _lastHeal == DateTime.MinValue ? "" : _lastHeal.ToString("yyyy-MM-dd HH:mm:ss", CultureInfo.InvariantCulture);

@@ -1,9 +1,8 @@
 # NestOfNET 2.0 — architecture and build contract
 
-**NestOfNET** is the merged successor of WarpCord (Discord-only tunnel) and NetCord
-(default-browser tunnel). One app, one engine, one scope model: Discord, the default
-browser and any app the user adds share a single tunnel, while everything else keeps the
-normal route.
+**NestOfNET** is the single application that succeeded WarpCord and NetCord; thanks to both
+for their work. One app, one engine, one scope model: Discord, the default browser and any
+app the user adds share a single tunnel, while everything else keeps the normal route.
 
 - Product name: **NestOfNET**, tagline *Tek yuva, tüm bağlantılar*.
 - Version: **2.0.0**.

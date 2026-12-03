@@ -113,13 +113,6 @@ namespace NestOfNET.Engine
                 }
             }
 
-            WarpAccount imported = ImportFromOldApps();
-            if (imported != null)
-            {
-                imported.Save();
-                Log.Ok("Eski uygulamadan WARP hesabı devralındı (" + imported.AddressV4 + ")");
-                return imported;
-            }
             if (offline)
             {
                 Log.Warn("Çevrimdışı mod: WARP hesabı yok, DPI motoru kullanılacak.");
@@ -240,95 +233,6 @@ namespace NestOfNET.Engine
             }
 
             if (string.IsNullOrEmpty(account.AddressV4) || string.IsNullOrEmpty(account.PeerPublicKey)) return null;
-            return account;
-        }
-
-        /// <summary>Reads the WARP identity out of an existing WarpCord/NetCord install, read-only.</summary>
-        public static WarpAccount ImportFromOldApps()
-        {
-            string[] accounts = new string[]
-            {
-                @"C:\ProgramData\DiscordTunnel\account.json",
-                @"C:\ProgramData\NetCord\account.json"
-            };
-            foreach (string path in accounts)
-            {
-                WarpAccount imported = ImportAccountFile(path);
-                if (imported != null) return imported;
-            }
-
-            string[] candidates = new string[]
-            {
-                @"C:\ProgramData\NestOfNET\config.json",
-                @"C:\ProgramData\DiscordTunnel\config.json",
-                @"C:\ProgramData\NetCord\config.json"
-            };
-            foreach (string path in candidates)
-            {
-                if (!File.Exists(path)) continue;
-                JsonObject config = Json.ReadFile(path);
-                if (config == null) continue;
-                List<object> endpoints = config.GetArray("endpoints");
-                foreach (object item in endpoints)
-                {
-                    JsonObject endpoint = item as JsonObject;
-                    if (endpoint == null || endpoint.GetString("type", "") != "wireguard") continue;
-                    List<object> peers = endpoint.GetArray("peers");
-                    if (peers.Count == 0) continue;
-                    JsonObject peer = peers[0] as JsonObject;
-                    if (peer == null) continue;
-
-                    var account = new WarpAccount();
-                    account.PrivateKey = endpoint.GetString("private_key", "");
-                    account.PeerPublicKey = peer.GetString("public_key", "");
-                    List<object> address = endpoint.GetArray("address");
-                    if (address.Count > 0)
-                    {
-                        string value = Convert.ToString(address[0], CultureInfo.InvariantCulture);
-                        account.AddressV4 = value.Split('/')[0];
-                    }
-                    account.Reserved = peer.GetInts("reserved");
-                    if (account.Reserved.Count != 3) account.Reserved = new List<int>(new int[] { 0, 0, 0 });
-                    account.EndpointV4 = peer.GetString("address", "");
-                    account.Ports = new List<int>(new int[] { peer.GetInt("port", 2408) });
-                    account.RegisteredAt = Util.Now();
-                    account.Reused = true;
-                    if (account.IsComplete)
-                    {
-                        Log.Info("Eski kurulumdan hesap okundu: " + path);
-                        return account;
-                    }
-                }
-            }
-            return null;
-        }
-
-        private static WarpAccount ImportAccountFile(string path)
-        {
-            JsonObject json = Json.ReadFile(path);
-            if (json == null) return null;
-            var account = new WarpAccount();
-            account.PrivateKey = json.GetString("PrivateKey", json.GetString("privateKey", ""));
-            account.PublicKey = json.GetString("PublicKey", json.GetString("publicKey", ""));
-            account.AddressV4 = json.GetString("AddressV4", json.GetString("addressV4", ""));
-            account.AddressV6 = json.GetString("AddressV6", json.GetString("addressV6", ""));
-            account.PeerPublicKey = json.GetString("PeerPublicKey", json.GetString("peerPublicKey", ""));
-            account.ClientId = json.GetString("ClientId", json.GetString("clientId", ""));
-            account.DeviceId = json.GetString("DeviceId", json.GetString("deviceId", ""));
-            account.AccountId = json.GetString("AccountId", json.GetString("accountId", ""));
-            account.EndpointV4 = StripPort(json.GetString("EndpointV4", json.GetString("endpointV4", "")));
-            account.EndpointV6 = StripV6Port(json.GetString("EndpointV6", json.GetString("endpointV6", "")));
-            account.EndpointHost = json.GetString("EndpointHost", json.GetString("endpointHost", ""));
-            account.Reserved = json.GetInts("Reserved");
-            if (account.Reserved.Count != 3) account.Reserved = json.GetInts("reserved");
-            if (account.Reserved.Count != 3) account.Reserved = new List<int>(new int[] { 0, 0, 0 });
-            account.Ports = json.GetInts("Ports");
-            if (account.Ports.Count == 0) account.Ports = json.GetInts("ports");
-            account.RegisteredAt = json.GetString("RegisteredAt", Util.Now());
-            account.Reused = true;
-            if (!account.IsComplete) return null;
-            if (account.Ports.Count == 0) account.Ports = new List<int>(Ports);
-            Log.Info("Eski kurulumdan WARP hesabı okundu: " + path);
             return account;
         }
 

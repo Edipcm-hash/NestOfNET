@@ -1,8 +1,9 @@
 # NestOfNET 2.0
 
 **One nest, every connection.** WarpCord (the Discord tunnel) and NetCord (the browser
-tunnel) are now one application: Discord, your default browser and the apps you add share a
-single tunnel, while everything else keeps its normal route.
+tunnel) are retired; thanks for their work. **NestOfNET** is now the only app: Discord, your
+default browser and the apps you add share a single tunnel, while everything else keeps its
+normal route.
 
 Windows 10/11 (64-bit), administrator rights and an internet connection are enough.
 **No PowerShell engine, no Python, no .NET SDK.** The data plane is the MIT-licensed
@@ -74,9 +75,8 @@ powershell -ExecutionPolicy Bypass -File install.ps1
 - **Settings** — language, connect at startup, fallback engine, kill switch, tray,
   notifications, service status, shortcut, diagnostics bundle, update check.
 - **Shut Down and Reset** — the red button in Settings → Danger Zone removes the service,
-  TUN adapter, routes, firewall/kill-switch rules, tasks and all NestOfNET data. WarpCord/
-  NetCord tasks are restored and their data is kept. The application folder (`dist`) is not
-  deleted.
+  TUN adapter, routes, firewall/kill-switch rules, tasks and all NestOfNET data. NestOfNET
+  remains the only app. The application folder (`dist`) is not deleted.
 
 `Ctrl+K` opens the command palette, `Ctrl+,` settings, `F5` refreshes.
 

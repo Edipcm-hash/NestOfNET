@@ -2,8 +2,8 @@
 
 Türkçe | **[English](README.md)**
 
-**Windows için sıfırdan C# ile yazılmış tünel/veri düzlemi motoru.** NestOfNET'in (WarpCord ve
-NetCord'un birleşik halefi) içindeki sing-box'ın yerini alır; ama hiçbir uygulamaya bağımlı
+**Windows için sıfırdan C# ile yazılmış tünel/veri düzlemi motoru.** NestOfNET'in içindeki
+sing-box'ın yerini alır; ama hiçbir uygulamaya bağımlı
 olmayan, kendi başına çalışan bir projedir.
 
 Sürüm **v1.0-C.E** · MIT · Windows 10 1809+ / 11 (x64) · .NET Framework 4.8 · SDK yok, NuGet yok,
@@ -126,7 +126,7 @@ cable.exe --dpi-test --full   :: sabitlenmiş hedefle veri düzlemi testi
 
 ### sing-box uyumlulugu
 
-`cable.exe run -c config.json` bir sing-box config'inden tuneli acar — WarpCord ve NetCord'un
+`cable.exe run -c config.json` bir sing-box config'inden tuneli acar — NestOfNET'in
 urettigi alt kume (TUN inbound, WireGuard endpoint, DoH DNS, alan adi/surec/yol kurallari,
 `final`). `cable.exe check -c config.json` dogrular, `cable.exe version` surumu soyler. Eski
 uygulamalarin yalnizca `bin\sing-box.exe` dosyasini bu ikiliyle degistirmesi bu yuzden yetti:
@@ -174,5 +174,6 @@ Aşağıdakilerin tamamı Windows 11 25H2, x64 ve bir Türk ISP hattında ölç�
 
 MIT. WireGuard (Jason A. Donenfeld'in tescilli markası), Cloudflare veya Discord ile bağlantılı
 değildir. Bulunduğun ülkenin yasalarına uygun kullan.
+
 
 

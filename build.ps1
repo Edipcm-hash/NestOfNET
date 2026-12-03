@@ -4,8 +4,8 @@
     dist\NestOfNET.exe (WPF GUI, with the engine embedded as a fallback).
 
 .DESCRIPTION
-    Uses the C# compiler that ships with .NET Framework 4.x, exactly like the
-    earlier WarpCord/NetCord projects. No .NET SDK, no NuGet, no MSBuild.
+    Uses the C# compiler that ships with .NET Framework 4.x, like the
+    previous projects. No .NET SDK, no NuGet, no MSBuild.
     Cable Engine is compiled from cable-engine/src into dist\cable.exe and embedded
     in NestOfNET.Engine.exe, so a lone GUI exe can extract both binaries.
 

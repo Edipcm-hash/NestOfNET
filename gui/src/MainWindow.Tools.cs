@@ -164,7 +164,7 @@ namespace NestOfNET
                 "• Windows servisi ve görevleri silinecek\n" +
                 "• TUN adaptörü, rota ve güvenlik duvarı kuralları kaldırılacak\n" +
                 "• Tüm NestOfNET verileri, profilleri ve WARP hesabı silinecek\n" +
-                "• WarpCord/NetCord görevleri geri açılacak (verileri korunur)\n\n" +
+                "• Tek uygulama NestOfNET kalacak\n\n" +
                 "Bu işlem geri alınamaz. Devam edilsin mi?",
                 "Tamamen Kapat ve Sıfırla", MessageBoxButton.YesNo, MessageBoxImage.Warning);
             if (confirm != MessageBoxResult.Yes) return;
@@ -206,7 +206,7 @@ namespace NestOfNET
                 MessageBox.Show(
                     "NestOfNET tamamen kapatıldı.\n\n" +
                     "Servis, TUN adaptörü, firewall kuralları, görevler ve tüm NestOfNET verileri sıfırlandı. " +
-                    "WarpCord/NetCord görevleri geri açıldı; bilgisayar normal bağlantısına döndü.\n\n" +
+                    "Bilgisayar normal bağlantısına döndü; tek uygulama NestOfNET.\n\n" +
                     "Uygulama klasörü (dist) silinmedi.",
                     "NestOfNET", MessageBoxButton.OK, MessageBoxImage.Information);
                 Close();
@@ -733,7 +733,7 @@ namespace NestOfNET
                 {
                     client.Timeout = TimeSpan.FromSeconds(10);
                     client.DefaultRequestHeaders.UserAgent.ParseAdd("NestOfNET/1.0");
-                    string body = await client.GetStringAsync("https://api.github.com/repos/Edipcm-hash/warpcord/releases/latest");
+                    string body = await client.GetStringAsync("https://api.github.com/repos/Edipcm-hash/NestOfNET/releases/latest");
                     JsonObject json = Json.TryParseObject(body);
                     string tag = json == null ? "" : json.GetString("tag_name", "");
                     _updateText.Text = string.IsNullOrEmpty(tag)

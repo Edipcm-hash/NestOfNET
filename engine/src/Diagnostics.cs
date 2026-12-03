@@ -90,10 +90,6 @@ namespace NestOfNET.Engine
             Add(checks, "browser", "Varsayılan tarayıcı", browser != null && browser.Ok,
                 browser == null ? "tespit yok" : (browser.Ok ? browser.Name + " · " + browser.Exe : browser.Detail), 0);
 
-            bool oldApps = SystemAccess.TaskExists("DiscordOnlyTunnel") || SystemAccess.TaskExists("NetCordTunnel");
-            Add(checks, "oldapps", "Eski uygulamalar", true,
-                oldApps ? "WarpCord/NetCord kalıntısı var (devralınabilir)" : "yok", 0);
-
             Add(checks, "ipv6", "IPv6", true,
                 Network.HasIpv6() ? "kullanılabilir (WARP uçları IPv6 deneyecek)" : "kapalı (WARP yalnız IPv4)", 0);
 

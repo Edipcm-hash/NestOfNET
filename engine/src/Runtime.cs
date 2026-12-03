@@ -76,7 +76,6 @@ namespace NestOfNET.Engine
         public long InstalledAt;
         public string FragMode = "tlsrec";
         public int FragDelay = 3;
-        public List<PausedApp> PausedApps = new List<PausedApp>();
 
         public static EngineSettings Load()
         {
@@ -93,11 +92,6 @@ namespace NestOfNET.Engine
                 settings.InstalledAt = json.GetLong("installedAt", 0);
                 settings.FragMode = json.GetString("fragMode", "tlsrec");
                 settings.FragDelay = json.GetInt("fragDelay", 3);
-                foreach (object item in json.GetArray("pausedApps"))
-                {
-                    PausedApp paused = PausedApp.FromJson(item as JsonObject);
-                    if (paused != null) settings.PausedApps.Add(paused);
-                }
             }
             return settings;
         }
@@ -114,9 +108,6 @@ namespace NestOfNET.Engine
             json["installedAt"] = InstalledAt;
             json["fragMode"] = FragMode;
             json["fragDelay"] = FragDelay;
-            var paused = new List<object>();
-            foreach (PausedApp app in PausedApps) paused.Add(app.ToJson());
-            json["pausedApps"] = paused;
             try { Json.WriteFile(Paths.EngineSettingsPath, json); } catch { }
         }
     }
@@ -208,12 +199,12 @@ namespace NestOfNET.Engine
             get { return Running && StartedAt != DateTime.MinValue ? (long)(DateTime.Now - StartedAt).TotalSeconds : 0; }
         }
 
-        public bool Start(ScopeConfig scope, string requestedMode, string endpointOverride, bool pauseOldApps, EngineSettings settings)
+        public bool Start(ScopeConfig scope, string requestedMode, string endpointOverride, bool ignoredLegacy, EngineSettings settings)
         {
             Busy = true;
             try
             {
-                return StartCore(scope, requestedMode, endpointOverride, pauseOldApps, settings);
+                return StartCore(scope, requestedMode, endpointOverride, ignoredLegacy, settings);
             }
             finally
             {
@@ -221,7 +212,7 @@ namespace NestOfNET.Engine
             }
         }
 
-        private bool StartCore(ScopeConfig scope, string requestedMode, string endpointOverride, bool pauseOldApps, EngineSettings settings)
+        private bool StartCore(ScopeConfig scope, string requestedMode, string endpointOverride, bool ignoredLegacy, EngineSettings settings)
         {
             Stop(false, settings);
             SystemAccess.KillStaleCable();
@@ -237,16 +228,6 @@ namespace NestOfNET.Engine
             }
 
             bool pausedHere = false;
-            bool hadPaused = settings.PausedApps != null && settings.PausedApps.Count > 0;
-            bool oldAppsRunning = SystemAccess.OldAppsRunning();
-            if (pauseOldApps && (!hadPaused || oldAppsRunning))
-            {
-                List<string> notes;
-                settings.PausedApps = SystemAccess.PauseOldApps(out notes);
-                settings.Save();
-                pausedHere = settings.PausedApps.Count > 0;
-            }
-
             string mode = scope.Mode;
             if (!string.IsNullOrEmpty(requestedMode) && requestedMode != "auto") mode = requestedMode;
             if (mode != "warp" && mode != "dpi" && mode != "auto") mode = "auto";
@@ -375,15 +356,6 @@ namespace NestOfNET.Engine
         private void AbortStart(EngineSettings settings, bool pausedHere, string error)
         {
             LastError = error;
-            if (!pausedHere || settings == null) return;
-            try
-            {
-                List<string> notes;
-                SystemAccess.RestoreOldApps(settings.PausedApps, out notes);
-                settings.PausedApps = new List<PausedApp>();
-                settings.Save();
-            }
-            catch { }
         }
 
         public int ProbeHealth(out string detail)
@@ -438,7 +410,7 @@ namespace NestOfNET.Engine
             LatencyMs = -1;
         }
 
-        public void Stop(bool restoreOldApps, EngineSettings settings)
+        public void Stop(bool ignoredLegacy, EngineSettings settings)
         {
             CableClient client = Client;
             Client = null;
@@ -454,13 +426,6 @@ namespace NestOfNET.Engine
             LatencyMs = -1;
             LastError = "";
             LastHealthDetail = "";
-            if (restoreOldApps && settings != null)
-            {
-                List<string> notes;
-                SystemAccess.RestoreOldApps(settings.PausedApps, out notes);
-                settings.PausedApps = new List<PausedApp>();
-                settings.Save();
-            }
         }
 
         public void WriteRuntimeState()
@@ -478,3 +443,4 @@ namespace NestOfNET.Engine
         }
     }
 }
+

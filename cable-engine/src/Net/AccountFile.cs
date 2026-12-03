@@ -59,7 +59,7 @@ namespace Cable.Net
 
         private static string Field(string json, string name)
         {
-            // WarpCord's legacy account.json uses PascalCase ("PrivateKey"), NestOfNET's uses
+            // legacy account.json uses PascalCase ("PrivateKey"), NestOfNET's uses
             // camelCase ("privateKey"); both must load.
             Match match = Regex.Match(json, "\"" + name + "\"\\s*:\\s*\"([^\"]*)\"", RegexOptions.IgnoreCase);
             return match.Success ? match.Groups[1].Value : "";
@@ -75,4 +75,5 @@ namespace Cable.Net
         }
     }
 }
+
 

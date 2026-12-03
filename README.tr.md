@@ -1,8 +1,9 @@
 # NestOfNET 2.0
 
 **Tek yuva, tüm bağlantılar.** WarpCord (Discord tüneli) ve NetCord (tarayıcı tüneli)
-tek uygulamada birleşti. Discord, varsayılan tarayıcı ve eklediğin uygulamalar aynı
-tünelden geçer; geri kalan her şey normal hattında kalır.
+emekliye ayrıldı; emekleri için teşekkürler. Artık tek uygulama **NestOfNET**: Discord,
+varsayılan tarayıcı ve eklediğin uygulamalar aynı tünelden geçer; geri kalan her şey
+normal hattında kalır.
 
 Windows 10/11 (64-bit), yönetici hakkı ve internet yeterli. **PowerShell motoru, Python
 ve .NET SDK gerekmez.** Veri düzlemi MIT lisanslı **Cable Engine**'dir; uygulama
@@ -76,8 +77,7 @@ powershell -ExecutionPolicy Bypass -File install.ps1
   bildirimler, servis durumu, kısayol, tanı paketi, güncelleme denetimi.
 - **Tamamen Kapat ve Sıfırla** — Ayarlar → Tehlikeli Bölge'deki kırmızı buton; servisi,
   TUN'u, rotaları, firewall/kill switch kurallarını, görevleri ve tüm NestOfNET verilerini
-  siler. WarpCord/NetCord görevleri geri açılır, onların verileri korunur. Uygulama
-  klasörü (`dist`) silinmez.
+  siler. Tek uygulama NestOfNET kalır; uygulama klasörü (`dist`) silinmez.
 
 `Ctrl+K` komut paleti, `Ctrl+,` ayarlar, `F5` yenileme.
 

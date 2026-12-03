@@ -88,7 +88,7 @@ durumu JSON'dan alır.
 
 ## 5. Devralma
 
-`NestOfNETHost` bugün WarpCord/NetCord görevlerini duraklatıyor. Cable Engine rota tablosunun
+`NestOfNETHost` bugün NestOfNET görevlerini duraklatıyor. Cable Engine rota tablosunun
 sahibi olduğu için bu adım korunmalı; eski `sing-box` süreçleri artık başlatılmadığından
 devralma yalnız görev duraklatma + TUN adaptörü bekleme olarak kalır.
 
@@ -106,4 +106,5 @@ devralma yalnız görev duraklatma + TUN adaptörü bekleme olarak kalır.
 (MIT), `build.ps1`, `src/`, `test/` (acceptance, soak, python referansları). CI: derleme +
 `--selftest` (ağ gerektirmez) + `--tun-test` (yalnız Windows runner'da, admin işaretli iş).
 NestOfNET deposu motoru alt modül ya da derleme çıktısı olarak tüketir.
+
 

@@ -747,7 +747,6 @@ namespace NestOfNET
             _heroDetail.Text = detail;
 
             string meta = "Discord · tarayıcı · " + (snapshot.AllApps ? L10n.T("Tüm uygulamalar") : "özel uygulamalar");
-            if (snapshot.PausedApps.Count > 0) meta = string.Join(" · ", snapshot.PausedApps.ToArray()) + " " + L10n.T("devralındı");
             _heroMeta.Text = meta;
 
             _latencyValue.Text = snapshot.Latency.Ms > 0 ? snapshot.Latency.Ms + " ms" : "—";

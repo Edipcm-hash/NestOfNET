@@ -11,43 +11,8 @@ using System.Threading;
 
 namespace NestOfNET.Engine
 {
-    internal sealed class PausedApp
-    {
-        public string App = "";
-        public string DataDir = "";
-        public List<string> Tasks = new List<string>();
-        public List<string> Running = new List<string>();
-
-        public JsonObject ToJson()
-        {
-            var json = new JsonObject();
-            json["app"] = App;
-            json["dataDir"] = DataDir;
-            json["tasks"] = Util.ToObjectArray(Tasks);
-            json["running"] = Util.ToObjectArray(Running);
-            return json;
-        }
-
-        public static PausedApp FromJson(JsonObject json)
-        {
-            if (json == null) return null;
-            var paused = new PausedApp();
-            paused.App = json.GetString("app", "");
-            paused.DataDir = json.GetString("dataDir", "");
-            paused.Tasks = json.GetStrings("tasks");
-            paused.Running = json.GetStrings("running");
-            return paused;
-        }
-    }
-
     internal static class SystemAccess
     {
-        public static readonly string[] OldAppTasks = new string[]
-        {
-            "DiscordOnlyTunnel", "WarpCordFrag", "WarpCordHeal",
-            "NetCordTunnel", "NetCordFrag", "NetCordHeal"
-        };
-
         public static void EnsureDataDirectory()
         {
             Paths.EnsureDirectories();
@@ -253,18 +218,6 @@ namespace NestOfNET.Engine
             catch { return false; }
         }
 
-        public static bool EnableTask(string name)
-        {
-            try { return Shell.Run("schtasks", "/Change /TN " + Shell.Quote(name) + " /ENABLE", 10000).ExitCode == 0; }
-            catch { return false; }
-        }
-
-        public static bool DisableTask(string name)
-        {
-            try { return Shell.Run("schtasks", "/Change /TN " + Shell.Quote(name) + " /DISABLE", 10000).ExitCode == 0; }
-            catch { return false; }
-        }
-
         public static bool DeleteTask(string name)
         {
             try { return Shell.Run("schtasks", "/Delete /TN " + Shell.Quote(name) + " /F", 10000).ExitCode == 0; }
@@ -281,48 +234,6 @@ namespace NestOfNET.Engine
         }
 
         // ---------------------------------------------------------- processes --
-        public static List<Process> FindProcessesByPath(string fragment)
-        {
-            var result = new List<Process>();
-            foreach (Process process in Process.GetProcesses())
-            {
-                try
-                {
-                    string path = process.MainModule != null ? process.MainModule.FileName : "";
-                    if (!string.IsNullOrEmpty(path) &&
-                        path.IndexOf(fragment, StringComparison.OrdinalIgnoreCase) >= 0)
-                        result.Add(process);
-                    else
-                        process.Dispose();
-                }
-                catch { try { process.Dispose(); } catch { } }
-            }
-            return result;
-        }
-
-        public static bool ProcessByPathRunning(string fragment)
-        {
-            List<Process> found = FindProcessesByPath(fragment);
-            bool running = found.Count > 0;
-            foreach (Process process in found) process.Dispose();
-            return running;
-        }
-
-        public static void KillProcessesByPath(string fragment, int timeoutMs)
-        {
-            List<Process> found = FindProcessesByPath(fragment);
-            foreach (Process process in found)
-            {
-                try
-                {
-                    if (!process.HasExited) process.Kill();
-                    process.WaitForExit(Math.Max(500, timeoutMs / Math.Max(1, found.Count)));
-                }
-                catch { }
-                finally { try { process.Dispose(); } catch { } }
-            }
-        }
-
         public static bool IsEngineProcess(Process process)
         {
             try
@@ -352,96 +263,6 @@ namespace NestOfNET.Engine
                 }
                 catch { }
                 finally { try { process.Dispose(); } catch { } }
-            }
-        }
-
-        public static bool OldAppsRunning()
-        {
-            return ProcessByPathRunning(@"C:\ProgramData\DiscordTunnel") ||
-                   ProcessByPathRunning(@"C:\ProgramData\NetCord") ||
-                   Network.TunPresent("WarpCord") || Network.TunPresent("NetCord");
-        }
-
-        // ----------------------------------------------------------- takeover --
-        public static List<PausedApp> PauseOldApps(out List<string> notes)
-        {
-            notes = new List<string>();
-            var paused = new List<PausedApp>();
-
-            var warpcord = new PausedApp
-            {
-                App = "WarpCord",
-                DataDir = @"C:\ProgramData\DiscordTunnel",
-                Tasks = new List<string>(new string[] { "DiscordOnlyTunnel", "WarpCordFrag", "WarpCordHeal" })
-            };
-            var netcord = new PausedApp
-            {
-                App = "NetCord",
-                DataDir = @"C:\ProgramData\NetCord",
-                Tasks = new List<string>(new string[] { "NetCordTunnel", "NetCordFrag", "NetCordHeal" })
-            };
-
-            foreach (PausedApp app in new PausedApp[] { warpcord, netcord })
-            {
-                bool any = false;
-                foreach (string task in app.Tasks)
-                {
-                    if (!TaskExists(task)) continue;
-                    any = true;
-                    if (ProcessByPathRunning(app.DataDir)) app.Running.Add(task);
-                    DisableTask(task);
-                }
-                if (!any) continue;
-
-                KillProcessesByPath(app.DataDir, 8000);
-                paused.Add(app);
-                notes.Add(app.App + " görevleri duraklatıldı");
-                Log.Ok(app.App + " görevleri NestOfNET için duraklatıldı (silinmedi)");
-            }
-
-            if (paused.Count > 0)
-            {
-                var watch = Stopwatch.StartNew();
-                while (watch.ElapsedMilliseconds < 8000)
-                {
-                    bool anyTun = Network.TunPresent("WarpCord") || Network.TunPresent("NetCord") ||
-                                  Network.TunPresent("WarpCord sing-tun") || Network.TunPresent("NetCord sing-tun");
-                    if (!anyTun) break;
-                    Thread.Sleep(250);
-                }
-            }
-            return paused;
-        }
-
-        public static void RestoreOldApps(List<PausedApp> paused, out List<string> notes)
-        {
-            notes = new List<string>();
-            if (paused == null) return;
-            foreach (PausedApp app in paused)
-            {
-                if (app == null) continue;
-                foreach (string task in app.Tasks) EnableTask(task);
-                var start = new List<string>(app.Running);
-                if (start.Count == 0)
-                {
-                    // The previous takeover may have seen the old tasks already paused.
-                    // Start the app's tunnel and frag tasks so the machine is not left
-                    // without the tunnel the user had before NestOfNET.
-                    foreach (string task in app.Tasks)
-                    {
-                        if (task.EndsWith("Tunnel", StringComparison.OrdinalIgnoreCase) ||
-                            task.EndsWith("Frag", StringComparison.OrdinalIgnoreCase))
-                        {
-                            if (TaskExists(task)) start.Add(task);
-                        }
-                    }
-                }
-                foreach (string task in start)
-                {
-                    if (RunTask(task)) notes.Add(app.App + " görevi yeniden başlatıldı: " + task);
-                }
-                notes.Add(app.App + " görevleri geri açıldı");
-                Log.Ok(app.App + " görevleri geri açıldı");
             }
         }
 
@@ -539,8 +360,6 @@ namespace NestOfNET.Engine
                 Path.Combine(Paths.AppDir, "sing-box.exe"),
                 Path.Combine(Paths.AppDir, "bin", "sing-box.exe"),
                 Path.Combine(Paths.AppDir, "..", "bin", "sing-box.exe"),
-                @"C:\ProgramData\DiscordTunnel\sing-box.exe",
-                @"C:\ProgramData\NetCord\sing-box.exe",
             };
             foreach (string candidate in candidates)
             {
@@ -701,8 +520,6 @@ namespace NestOfNET.Engine
                 Paths.WintunCachePath,
                 Path.Combine(Paths.AppDir, "wintun.dll"),
                 Path.Combine(Paths.AppDir, "bin", "wintun.dll"),
-                @"C:\ProgramData\DiscordTunnel\wintun.dll",
-                @"C:\ProgramData\NetCord\wintun.dll",
             };
             foreach (string candidate in candidates)
             {

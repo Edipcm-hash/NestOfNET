@@ -13,7 +13,7 @@ namespace Cable.Compat
 {
     /// <summary>
     /// Drop-in for `sing-box run -c config.json`: translates the subset of the sing-box schema
-    /// that WarpCord/NetCord generate into a Cable Engine profile and runs the tunnel. This is
+    /// that NestOfNET generates into a Cable Engine profile and runs the tunnel. This is
     /// what lets the legacy apps switch engines by replacing one binary, without touching their
     /// config builder, scheduled tasks, status scripts or GUI.
     /// </summary>

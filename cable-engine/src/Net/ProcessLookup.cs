@@ -42,30 +42,18 @@ namespace Cable.Net
         private static readonly TimeSpan TableTtl = TimeSpan.FromMilliseconds(250);
         private static readonly object Gate = new object();
 
-        private struct TcpRow
-        {
-            public uint RemoteAddress;
-            public int RemotePortNetwork;
-            public int LocalPortNetwork;
-            public int Pid;
-        }
-
-        private struct UdpRow
-        {
-            public int LocalPortNetwork;
-            public int Pid;
-        }
-
-        private static List<TcpRow> _tcpRows;
-        private static DateTime _tcpAt = DateTime.MinValue;
-        private static List<UdpRow> _udpRows;
-        private static DateTime _udpAt = DateTime.MinValue;
-
         private sealed class CacheEntry
         {
             public FlowOwner Owner;
             public DateTime At;
         }
+
+        // The owner table is indexed by the exact 4-tuple, so a SYN lookup is a hash hit
+        // instead of a linear scan over every socket on the machine.
+        private static Dictionary<long, int> _tcpIndex;
+        private static DateTime _tcpAt = DateTime.MinValue;
+        private static Dictionary<int, int> _udpIndex;
+        private static DateTime _udpAt = DateTime.MinValue;
 
         private static readonly Dictionary<int, CacheEntry> ImageCache = new Dictionary<int, CacheEntry>();
 
@@ -77,7 +65,7 @@ namespace Cable.Net
             int pid = 0;
             lock (Gate)
             {
-                if (_tcpRows == null || DateTime.UtcNow - _tcpAt > TableTtl) RefreshTcpLocked();
+                if (_tcpIndex == null || DateTime.UtcNow - _tcpAt > TableTtl) RefreshTcpLocked();
                 pid = FindTcpLocked(remoteValue, remotePortNetwork, localPortNetwork);
                 if (pid == 0)
                 {
@@ -98,7 +86,7 @@ namespace Cable.Net
             int pid = 0;
             lock (Gate)
             {
-                if (_udpRows == null || DateTime.UtcNow - _udpAt > TableTtl) RefreshUdpLocked();
+                if (_udpIndex == null || DateTime.UtcNow - _udpAt > TableTtl) RefreshUdpLocked();
                 pid = FindUdpLocked(localPortNetwork);
                 if (pid == 0)
                 {
@@ -113,25 +101,22 @@ namespace Cable.Net
             return owner;
         }
 
+        private static long TcpKey(uint remoteAddress, int remotePort, int localPort)
+        {
+            // 16 + 16 + 32 bits: exactly the 4-tuple, no string allocation per lookup.
+            return ((long)localPort << 48) | ((long)remotePort << 32) | (long)remoteAddress;
+        }
+
         private static int FindTcpLocked(uint remoteAddress, int remotePort, int localPort)
         {
-            if (_tcpRows == null) return 0;
-            foreach (TcpRow row in _tcpRows)
-            {
-                if (row.LocalPortNetwork == localPort && row.RemotePortNetwork == remotePort &&
-                    row.RemoteAddress == remoteAddress) return row.Pid;
-            }
-            return 0;
+            int pid;
+            return _tcpIndex != null && _tcpIndex.TryGetValue(TcpKey(remoteAddress, remotePort, localPort), out pid) ? pid : 0;
         }
 
         private static int FindUdpLocked(int localPort)
         {
-            if (_udpRows == null) return 0;
-            foreach (UdpRow row in _udpRows)
-            {
-                if (row.LocalPortNetwork == localPort) return row.Pid;
-            }
-            return 0;
+            int pid;
+            return _udpIndex != null && _udpIndex.TryGetValue(localPort, out pid) ? pid : 0;
         }
 
         private static void RefreshTcpLocked()
@@ -149,20 +134,19 @@ namespace Cable.Net
 
                 int count = Marshal.ReadInt32(table);
                 IntPtr row = new IntPtr(table.ToInt64() + 4);
-                var rows = new List<TcpRow>(count);
+                var index = new Dictionary<long, int>(count);
                 for (int i = 0; i < count; i++)
                 {
                     // MIB_TCPROW_OWNER_PID: state(0) localAddr(4) localPort(8) remoteAddr(12)
                     //                       remotePort(16) owningPid(20)
                     IntPtr current = new IntPtr(row.ToInt64() + i * 24);
-                    var entry = new TcpRow();
-                    entry.LocalPortNetwork = Marshal.ReadInt32(current, 8);
-                    entry.RemoteAddress = (uint)Marshal.ReadInt32(current, 12);
-                    entry.RemotePortNetwork = Marshal.ReadInt32(current, 16);
-                    entry.Pid = Marshal.ReadInt32(current, 20);
-                    rows.Add(entry);
+                    int localPort = Marshal.ReadInt32(current, 8);
+                    uint remoteAddress = (uint)Marshal.ReadInt32(current, 12);
+                    int remotePort = Marshal.ReadInt32(current, 16);
+                    int pid = Marshal.ReadInt32(current, 20);
+                    if (pid != 0) index[TcpKey(remoteAddress, remotePort, localPort)] = pid;
                 }
-                _tcpRows = rows;
+                _tcpIndex = index;
                 _tcpAt = DateTime.UtcNow;
             }
             catch { }
@@ -187,16 +171,15 @@ namespace Cable.Net
 
                 int count = Marshal.ReadInt32(table);
                 IntPtr row = new IntPtr(table.ToInt64() + 4);
-                var rows = new List<UdpRow>(count);
+                var index = new Dictionary<int, int>(count);
                 for (int i = 0; i < count; i++)
                 {
                     IntPtr current = new IntPtr(row.ToInt64() + i * 12);
-                    var entry = new UdpRow();
-                    entry.LocalPortNetwork = Marshal.ReadInt32(current, 4);
-                    entry.Pid = Marshal.ReadInt32(current, 8);
-                    rows.Add(entry);
+                    int localPort = Marshal.ReadInt32(current, 4);
+                    int pid = Marshal.ReadInt32(current, 8);
+                    if (pid != 0) index[localPort] = pid;
                 }
-                _udpRows = rows;
+                _udpIndex = index;
                 _udpAt = DateTime.UtcNow;
             }
             catch { }
@@ -237,6 +220,7 @@ namespace Cable.Net
                 var entry = new CacheEntry();
                 entry.Owner = owner;
                 entry.At = DateTime.UtcNow;
+                if (ImageCache.Count > 512) ImageCache.Clear();
                 ImageCache[owner.Pid] = entry;
             }
         }

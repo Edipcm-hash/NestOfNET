@@ -139,6 +139,7 @@ dist\NestOfNET.Engine.exe --leak-status --json
 ```powershell
 powershell -ExecutionPolicy Bypass -File build.ps1 -Smoke
 powershell -ExecutionPolicy Bypass -File test\run-all.ps1
+powershell -ExecutionPolicy Bypass -File test\perf.ps1
 ```
 
 - `engine/src` — NestCore (C# 5, .NET Framework 4.8)
@@ -146,6 +147,8 @@ powershell -ExecutionPolicy Bypass -File test\run-all.ps1
 - `gui/src` — WPF UI (runtime XAML)
 - `build.ps1` — Cable Engine + engine + UI, embedded binaries
 - `test/run-all.ps1` — contract tests
+- `test/perf.ps1` — measurement harness (selftests, GUI startup, AEAD, DNS cache,
+  `/v1/status` p95; `-Strict` for thresholds)
 
 License: MIT. Cable Engine is MIT; the signed wintun binary is distributed under its
 permissive license.

@@ -487,10 +487,10 @@ namespace NestOfNET
                     lines = values.ToArray();
                 }
             }
-            if (lines == null) lines = ReadLogTail(GuiPaths.LogPath(_logName), 500);
+            if (lines == null) lines = _logTail.Read(GuiPaths.LogPath(_logName), 500);
             string search = _logSearch.Text;
             if (search == "ara…") search = "";
-            var filtered = new List<string>();
+            var filtered = new List<string>(lines.Length);
             foreach (string line in lines)
             {
                 if (!string.IsNullOrEmpty(search) && line.IndexOf(search, StringComparison.OrdinalIgnoreCase) < 0) continue;
@@ -500,66 +500,98 @@ namespace NestOfNET
             if (signature == _logSignature) return;
             _logSignature = signature;
 
-            var document = new FlowDocument();
-            document.PagePadding = new Thickness(0);
-            document.FontFamily = new FontFamily("Cascadia Mono, Consolas, Courier New");
-            document.FontSize = 11;
-            int start = Math.Max(0, filtered.Count - 800);
-            for (int i = start; i < filtered.Count; i++)
+            // Logs grow by appending; when the only change is a few new trailing lines, add
+            // paragraphs instead of rebuilding (and re-coloring) up to 800 of them. When the
+            // 500-line window has slid, the shared tail is detected and only the dropped
+            // paragraphs are removed before the new ones are appended.
+            bool sameView = _logsLoaded && search == _logRenderedSearch && _logName == _logRenderedName;
+            int removeCount;
+            int appendStart;
+            LogDelta.Compute(_logRendered, filtered, sameView, out removeCount, out appendStart);
+
+            FlowDocument document;
+            if (removeCount >= 0)
             {
-                var paragraph = new Paragraph { Margin = new Thickness(0, 0, 0, 1) };
-                var run = new Run(filtered[i]);
-                run.Foreground = LineBrush(filtered[i]);
-                paragraph.Inlines.Add(run);
-                document.Blocks.Add(paragraph);
+                document = _logText.Document;
+                for (int i = 0; i < removeCount; i++)
+                {
+                    document.Blocks.Remove(document.Blocks.FirstBlock);
+                    _logRendered.RemoveAt(0);
+                }
+                for (int i = appendStart; i < filtered.Count; i++)
+                {
+                    document.Blocks.Add(LogParagraph(filtered[i]));
+                    _logRendered.Add(filtered[i]);
+                }
             }
+            else
+            {
+                document = new FlowDocument();
+                document.PagePadding = new Thickness(0);
+                document.FontFamily = new FontFamily("Cascadia Mono, Consolas, Courier New");
+                document.FontSize = 11;
+                int first = Math.Max(0, filtered.Count - 800);
+                for (int i = first; i < filtered.Count; i++) document.Blocks.Add(LogParagraph(filtered[i]));
+                _logRendered.Clear();
+                for (int i = first; i < filtered.Count; i++) _logRendered.Add(filtered[i]);
+                _logRenderedSearch = search;
+                _logRenderedName = _logName;
+            }
+
             if (filtered.Count == 0)
             {
                 var paragraph = new Paragraph();
                 var run = new Run("Bu günlük henüz boş. Tünel açıldığında satırlar burada akar.");
-                run.Foreground = new SolidColorBrush(Color.FromRgb(94, 112, 140));
+                run.Foreground = LineMutedBrush;
                 paragraph.Inlines.Add(run);
                 document.Blocks.Add(paragraph);
             }
-            _logText.Document = document;
+
+            while (document.Blocks.Count > 800)
+            {
+                document.Blocks.Remove(document.Blocks.FirstBlock);
+                _logRendered.RemoveAt(0);
+            }
+
+            if (!ReferenceEquals(_logText.Document, document)) _logText.Document = document;
             _logsLoaded = true;
-            _logPathText.Text = GuiPaths.LogPath(_logName);
+            SetText(_logPathText, GuiPaths.LogPath(_logName));
             if (_logAutoScroll.IsChecked == true) ScrollLogsToEnd();
         }
 
-        private static string[] ReadLogTail(string path, int count)
+        private static Paragraph LogParagraph(string line)
         {
-            try
-            {
-                if (!File.Exists(path)) return new string[0];
-                using (var stream = new FileStream(path, FileMode.Open, FileAccess.Read, FileShare.ReadWrite))
-                {
-                    long start = Math.Max(0, stream.Length - 512 * 1024);
-                    stream.Seek(start, SeekOrigin.Begin);
-                    using (var reader = new StreamReader(stream, Encoding.UTF8))
-                    {
-                        string[] all = reader.ReadToEnd().Replace("\r\n", "\n").Split('\n');
-                        var result = new List<string>();
-                        for (int i = Math.Max(0, all.Length - count); i < all.Length; i++)
-                            if (!string.IsNullOrEmpty(all[i])) result.Add(all[i]);
-                        return result.ToArray();
-                    }
-                }
-            }
-            catch { return new string[0]; }
+            var paragraph = new Paragraph { Margin = new Thickness(0, 0, 0, 1) };
+            var run = new Run(line);
+            run.Foreground = LineBrush(line);
+            paragraph.Inlines.Add(run);
+            return paragraph;
+        }
+
+        private static readonly Brush LineErrorBrush = FrozenBrush(Color.FromRgb(255, 107, 129));
+        private static readonly Brush LineWarnBrush = FrozenBrush(Color.FromRgb(255, 184, 107));
+        private static readonly Brush LineOkBrush = FrozenBrush(Color.FromRgb(77, 225, 193));
+        private static readonly Brush LineEventBrush = FrozenBrush(Color.FromRgb(124, 140, 255));
+        private static readonly Brush LineMutedBrush = FrozenBrush(Color.FromRgb(145, 162, 191));
+
+        private static Brush FrozenBrush(Color color)
+        {
+            var brush = new SolidColorBrush(color);
+            brush.Freeze();
+            return brush;
         }
 
         private static Brush LineBrush(string line)
         {
             if (line.IndexOf("[FAIL]", StringComparison.Ordinal) >= 0 || line.IndexOf("error", StringComparison.OrdinalIgnoreCase) >= 0)
-                return new SolidColorBrush(Color.FromRgb(255, 107, 129));
+                return LineErrorBrush;
             if (line.IndexOf("[WARN]", StringComparison.Ordinal) >= 0)
-                return new SolidColorBrush(Color.FromRgb(255, 184, 107));
+                return LineWarnBrush;
             if (line.IndexOf("[ OK ]", StringComparison.Ordinal) >= 0)
-                return new SolidColorBrush(Color.FromRgb(77, 225, 193));
+                return LineOkBrush;
             if (line.IndexOf("====>", StringComparison.Ordinal) >= 0)
-                return new SolidColorBrush(Color.FromRgb(124, 140, 255));
-            return new SolidColorBrush(Color.FromRgb(145, 162, 191));
+                return LineEventBrush;
+            return LineMutedBrush;
         }
 
         private void CopyLogs()

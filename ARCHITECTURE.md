@@ -138,8 +138,10 @@ adds outbound `netsh advfirewall` block rules, and records their names in
    fallback resource;
 4. optionally runs selftests/smoke/render and copies assets.
 
-`test/run-all.ps1` checks binaries, selftests, smoke, browser/status JSON, Cable dry-run,
-scope/config markers and docs screenshots.
+`test/run-all.ps1` checks binaries, Cable Engine and NestCore selftests, GUI selftest/smoke,
+browser/status JSON, Cable dry-run, scope/config markers and docs screenshots.
+`test/perf.ps1` measures build sizes, selftest and startup times, AEAD throughput, DNS
+cache/single-flight and `/v1/status` p95; `-Strict` turns the targets into exit codes.
 
 ## 9. Known limits
 

@@ -141,6 +141,7 @@ dist\NestOfNET.Engine.exe --leak-status --json
 ```powershell
 powershell -ExecutionPolicy Bypass -File build.ps1 -Smoke
 powershell -ExecutionPolicy Bypass -File test\run-all.ps1
+powershell -ExecutionPolicy Bypass -File test\perf.ps1
 ```
 
 - `engine/src` — NestCore (C# 5, .NET Framework 4.8)
@@ -148,6 +149,8 @@ powershell -ExecutionPolicy Bypass -File test\run-all.ps1
 - `gui/src` — WPF arayüzü (runtime XAML)
 - `build.ps1` — Cable Engine + motor + arayüz, gömülü ikililer
 - `test/run-all.ps1` — sözleşme testleri
+- `test/perf.ps1` — performans ölçümleri (selftest süreleri, GUI açılışı, AEAD,
+  DNS önbellek/single-flight, `/v1/status` p95; `-Strict` eşik denetimi)
 
 Lisans: MIT. Cable Engine MIT; wintun imzalı ikili izin verici lisansla dağıtılır.
 

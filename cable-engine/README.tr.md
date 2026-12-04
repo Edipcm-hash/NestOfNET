@@ -45,8 +45,9 @@ adları tünelden geçer, geri kalan her şey normal hattında ve gerçek IP'sin
   - `warp` — sıfırdan yazılmış **WireGuard** (Noise_IKpsk2, BLAKE2s, ChaCha20-Poly1305, X25519,
     Cloudflare `reserved` baytları, keepalive/rekey) IP paketlerini Cloudflare WARP'a taşır.
 - **Zehirlenemeyen DNS.** UDP/53 kaçırılır, **tünelin içinden** DoH ile çözülür, TTL önbelleği
-  tutulur ve cevaplar etiketlenir; böylece alan adı kuralı o adrese giden sonraki bağlantıları
-  da eşleyebilir.
+  (5 sn negatif kayıtla) tutulur, aynı ad için eşzamanlı sorgular tek DoH isteğinde birleşir
+  (single-flight) ve cevaplar etiketlenir; böylece alan adı kuralı o adrese giden sonraki
+  bağlantıları da eşleyebilir.
 - **UDP.** Discord sesi ve QUIC: `warp` modunda WireGuard'a paket NAT, `dpi` modunda akış başına
   fiziksel soket.
 - **İnternet bacağında çekirdek TCP.** `warp` modunda uygulamanın TCP'si yerelde sonlandırılır,
@@ -119,6 +120,7 @@ cable.exe --run --mode dpi --scope curl.exe
 cable.exe --probe [--json] [--ports 2408,500]
 cable.exe --udp-test stun.l.google.com 19302
 cable.exe --dns-test discord.com
+cable.exe --dns-test discord.com --repeat 50 --parallel 10 --cold   :: önbellek + single-flight
 cable.exe --wgtest <host:port> <peerKeyBase64> [--echo]
 cable.exe --tun-test          :: adaptör + adres + rota + yakalama kanıtı
 cable.exe --dpi-test --full   :: sabitlenmiş hedefle veri düzlemi testi

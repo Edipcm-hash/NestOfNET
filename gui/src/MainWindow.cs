@@ -39,12 +39,18 @@ namespace NestOfNET
         private string _currentPage = "dashboard";
         private string _logName = "engine";
         private string _logSignature = "";
+        private readonly List<string> _logRendered = new List<string>();
+        private readonly LogTailReader _logTail = new LogTailReader();
+        private string _logRenderedSearch;
+        private string _logRenderedName = "";
         private int _lastEventSeq;
         private List<EventItem> _events = new List<EventItem>();
         private TrayIcon _tray;
         private DispatcherTimer _pollTimer;
         private DateTime _lastPollAt = DateTime.MinValue;
         private int _pollTick;
+        private readonly List<long> _graphDown = new List<long>(64);
+        private readonly List<long> _graphUp = new List<long>(64);
         private string _scopeChipsSignature = "";
         private DateTime _lastHistoryRefresh = DateTime.MinValue;
         private DispatcherTimer _eventTimer;
@@ -380,7 +386,7 @@ namespace NestOfNET
             _logTabGuard.Checked += delegate { SetLogTab("guard"); };
             _logSearch.TextChanged += delegate { _logSignature = ""; LoadLogs(); };
             _copyLogsButton.Click += delegate { CopyLogs(); };
-            _clearLogsButton.Click += delegate { _logText.Document.Blocks.Clear(); _logSignature = ""; };
+            _clearLogsButton.Click += delegate { _logText.Document.Blocks.Clear(); _logSignature = ""; _logRendered.Clear(); };
             _logAutoScroll.Checked += delegate { ScrollLogsToEnd(); };
             _logAutoScroll.Unchecked += delegate { };
 
@@ -687,6 +693,55 @@ namespace NestOfNET
             });
         }
 
+        private static readonly Dictionary<string, SolidColorBrush> StateBrushes = new Dictionary<string, SolidColorBrush>(StringComparer.Ordinal);
+        private static readonly SolidColorBrush LatencyNormalBrush = Frozen(Color.FromRgb(233, 239, 250));
+        private static readonly SolidColorBrush LatencyWarnBrush = Frozen(Color.FromRgb(255, 184, 107));
+
+        private static SolidColorBrush Frozen(Color color)
+        {
+            var brush = new SolidColorBrush(color);
+            brush.Freeze();
+            return brush;
+        }
+
+        private static SolidColorBrush StateBrush(string state)
+        {
+            lock (StateBrushes)
+            {
+                SolidColorBrush cached;
+                if (StateBrushes.TryGetValue(state, out cached)) return cached;
+                SolidColorBrush brush = Frozen(StatusOrb.StateColor(state));
+                StateBrushes[state] = brush;
+                return brush;
+            }
+        }
+
+        /// <summary>
+        /// WPF invalidates measure/arrange whenever a text property is replaced. The 1.5 s
+        /// poll usually carries identical strings for everything except the byte counters,
+        /// so only assign when the value really changed.
+        /// </summary>
+        private static void SetText(TextBlock block, string value)
+        {
+            if (block == null) return;
+            if (string.Equals(block.Text, value, StringComparison.Ordinal)) return;
+            block.Text = value;
+        }
+
+        private static void SetContent(ContentControl control, object value)
+        {
+            if (control == null) return;
+            if (Equals(control.Content, value)) return;
+            control.Content = value;
+        }
+
+        private static void SetChecked(ToggleButton button, bool value)
+        {
+            if (button == null) return;
+            if (button.IsChecked == value) return;
+            button.IsChecked = value;
+        }
+
         private void ApplySnapshot(Snapshot snapshot)
         {
             if (snapshot == null) return;
@@ -699,9 +754,7 @@ namespace NestOfNET
             else if (state == "connecting") state = "connecting";
             else state = "disconnected";
 
-            Color color = StatusOrb.StateColor(state);
-            SolidColorBrush brush = new SolidColorBrush(color);
-            brush.Freeze();
+            SolidColorBrush brush = StateBrush(state);
 
             string label;
             switch (state)
@@ -712,14 +765,14 @@ namespace NestOfNET
                 case "not_installed": label = L10n.T("KURULU DEĞİL"); break;
                 default: label = L10n.T("KAPALI"); break;
             }
-            _heroState.Text = label;
-            _heroState.Foreground = brush;
-            _headerStatus.Text = label;
-            _headerDot.Fill = brush;
-            _sideState.Text = label;
-            _sideDot.Fill = brush;
-            _footerState.Text = label;
-            _footerDot.Fill = brush;
+            SetText(_heroState, label);
+            if (!ReferenceEquals(_heroState.Foreground, brush)) _heroState.Foreground = brush;
+            SetText(_headerStatus, label);
+            if (!ReferenceEquals(_headerDot.Fill, brush)) _headerDot.Fill = brush;
+            SetText(_sideState, label);
+            if (!ReferenceEquals(_sideDot.Fill, brush)) _sideDot.Fill = brush;
+            SetText(_footerState, label);
+            if (!ReferenceEquals(_footerDot.Fill, brush)) _footerDot.Fill = brush;
             _orb.SetState(state, _busy);
 
             string detail;
@@ -744,92 +797,92 @@ namespace NestOfNET
             {
                 detail = installed ? "Tünel kapalı. " + L10n.T("Bağlan") + " düğmesine bas." : "NestOfNET bu makinede henüz kurulmadı.";
             }
-            _heroDetail.Text = detail;
+            SetText(_heroDetail, detail);
 
             string meta = "Discord · tarayıcı · " + (snapshot.AllApps ? L10n.T("Tüm uygulamalar") : "özel uygulamalar");
-            _heroMeta.Text = meta;
+            SetText(_heroMeta, meta);
 
-            _latencyValue.Text = snapshot.Latency.Ms > 0 ? snapshot.Latency.Ms + " ms" : "—";
-            _latencySub.Text = snapshot.Latency.Ms > 0 ? (snapshot.Mode == "warp" ? L10n.T("WARP üzerinden") : L10n.T("DPI üzerinden")) : L10n.T("ölçülmedi");
-            _downValue.Text = Fmt.Rate(snapshot.Traffic.RxBps);
-            _downSub.Text = L10n.T("Oturum") + " " + Fmt.Bytes(snapshot.Traffic.Rx);
-            _upValue.Text = Fmt.Rate(snapshot.Traffic.TxBps);
-            _upSub.Text = L10n.T("Oturum") + " " + Fmt.Bytes(snapshot.Traffic.Tx);
-            _ipValue.Text = string.IsNullOrEmpty(snapshot.PublicIp) ? "—" : snapshot.PublicIp;
-            _ipSub.Text = snapshot.Mode == "warp" && state == "connected" ? "Cloudflare WARP · " + L10n.T("IP gizli")
-                : (state == "connected" ? L10n.T("DPI") + " · " + L10n.T("IP gizlenmiyor") : "—");
+            SetText(_latencyValue, snapshot.Latency.Ms > 0 ? snapshot.Latency.Ms + " ms" : "—");
+            SetText(_latencySub, snapshot.Latency.Ms > 0 ? (snapshot.Mode == "warp" ? L10n.T("WARP üzerinden") : L10n.T("DPI üzerinden")) : L10n.T("ölçülmedi"));
+            SetText(_downValue, Fmt.Rate(snapshot.Traffic.RxBps));
+            SetText(_downSub, L10n.T("Oturum") + " " + Fmt.Bytes(snapshot.Traffic.Rx));
+            SetText(_upValue, Fmt.Rate(snapshot.Traffic.TxBps));
+            SetText(_upSub, L10n.T("Oturum") + " " + Fmt.Bytes(snapshot.Traffic.Tx));
+            SetText(_ipValue, string.IsNullOrEmpty(snapshot.PublicIp) ? "—" : snapshot.PublicIp);
+            SetText(_ipSub, snapshot.Mode == "warp" && state == "connected" ? "Cloudflare WARP · " + L10n.T("IP gizli")
+                : (state == "connected" ? L10n.T("DPI") + " · " + L10n.T("IP gizlenmiyor") : "—"));
 
-            _downRate.Text = Fmt.Rate(snapshot.Traffic.RxBps);
-            _upRate.Text = Fmt.Rate(snapshot.Traffic.TxBps);
-            _latencyValue.Foreground = snapshot.Latency.Ms > 0 && snapshot.Latency.Ms > 600
-                ? new SolidColorBrush(Color.FromRgb(255, 184, 107)) : new SolidColorBrush(Color.FromRgb(233, 239, 250));
+            SetText(_downRate, Fmt.Rate(snapshot.Traffic.RxBps));
+            SetText(_upRate, Fmt.Rate(snapshot.Traffic.TxBps));
+            SolidColorBrush latencyBrush = snapshot.Latency.Ms > 0 && snapshot.Latency.Ms > 600 ? LatencyWarnBrush : LatencyNormalBrush;
+            if (!ReferenceEquals(_latencyValue.Foreground, latencyBrush)) _latencyValue.Foreground = latencyBrush;
 
-            _detailMode.Text = snapshot.ModeLabel + (snapshot.AutoMode ? " · " + L10n.T("otomatik") : "");
-            _detailEndpoint.Text = snapshot.Endpoint == null ? "—" : snapshot.Endpoint.Address + ":" + snapshot.Endpoint.Port;
-            _detailTun.Text = snapshot.Tun.Present ? "Up" : "Down";
-            _detailDns.Text = snapshot.Dns.Ok ? "DoH · " + (snapshot.Dns.Ms > 0 ? snapshot.Dns.Ms + " ms" : "OK") : "—";
-            _detailFrag.Text = snapshot.FragPort > 0 ? "127.0.0.1:" + snapshot.FragPort : "—";
-            _detailUptime.Text = Fmt.Duration(snapshot.Host.Uptime);
-            _detailProvider.Text = Fmt.Provider(snapshot.Provider);
-            _detailToday.Text = "↓ " + Fmt.Bytes(snapshot.Traffic.TodayRx) + " · ↑ " + Fmt.Bytes(snapshot.Traffic.TodayTx);
+            SetText(_detailMode, snapshot.ModeLabel + (snapshot.AutoMode ? " · " + L10n.T("otomatik") : ""));
+            SetText(_detailEndpoint, snapshot.Endpoint == null ? "—" : snapshot.Endpoint.Address + ":" + snapshot.Endpoint.Port);
+            SetText(_detailTun, snapshot.Tun.Present ? "Up" : "Down");
+            SetText(_detailDns, snapshot.Dns.Ok ? "DoH · " + (snapshot.Dns.Ms > 0 ? snapshot.Dns.Ms + " ms" : "OK") : "—");
+            SetText(_detailFrag, snapshot.FragPort > 0 ? "127.0.0.1:" + snapshot.FragPort : "—");
+            SetText(_detailUptime, Fmt.Duration(snapshot.Host.Uptime));
+            SetText(_detailProvider, Fmt.Provider(snapshot.Provider));
+            SetText(_detailToday, "↓ " + Fmt.Bytes(snapshot.Traffic.TodayRx) + " · ↑ " + Fmt.Bytes(snapshot.Traffic.TodayTx));
 
-            _sideMode.Text = L10n.T("Mod") + " · " + snapshot.ModeLabel + (snapshot.AutoMode ? " · " + L10n.T("otomatik") : "");
-            _sideHost.Text = snapshot.Host.Running ? "NestCore · " + Fmt.Duration(snapshot.Host.Uptime) : L10n.T("Motor kapalı");
-            _footerState.Text = state == "connected" ? L10n.T("Tünel sağlıklı") : label;
-            _footerEngine.Text = _engine != null && _engine.EngineBeside ? L10n.T("klasör motoru") + " · " + GuiPaths.Version : L10n.T("gömülü motor") + " · " + GuiPaths.Version;
-            _sideEngine.Text = _footerEngine.Text;
+            SetText(_sideMode, L10n.T("Mod") + " · " + snapshot.ModeLabel + (snapshot.AutoMode ? " · " + L10n.T("otomatik") : ""));
+            SetText(_sideHost, snapshot.Host.Running ? "NestCore · " + Fmt.Duration(snapshot.Host.Uptime) : L10n.T("Motor kapalı"));
+            SetText(_footerState, state == "connected" ? L10n.T("Tünel sağlıklı") : label);
+            string engineText = _engine != null && _engine.EngineBeside ? L10n.T("klasör motoru") + " · " + GuiPaths.Version : L10n.T("gömülü motor") + " · " + GuiPaths.Version;
+            SetText(_footerEngine, engineText);
+            SetText(_sideEngine, engineText);
             _sideEngine.ToolTip = _engine == null ? "" : _engine.EnginePath;
 
-            _primaryAction.Content = _busy ? L10n.T("Çalışıyor…") : (snapshot.Running ? L10n.T("Bağlantıyı Kes") : (installed ? L10n.T("Bağlan") : L10n.T("Kur ve Bağlan")));
+            SetContent(_primaryAction, _busy ? L10n.T("Çalışıyor…") : (snapshot.Running ? L10n.T("Bağlantıyı Kes") : (installed ? L10n.T("Bağlan") : L10n.T("Kur ve Bağlan"))));
             _primaryAction.IsEnabled = !_busy;
             _repairAction.IsEnabled = installed && !_busy;
             _reconnectAction.IsEnabled = installed && !_busy;
             _cancelAction.Visibility = _busy ? Visibility.Visible : Visibility.Collapsed;
             _cancelAction.IsEnabled = _busy;
-            if (_busy && !string.IsNullOrEmpty(_busyStage)) _heroDetail.Text = _busyStage + "…";
+            if (_busy && !string.IsNullOrEmpty(_busyStage)) SetText(_heroDetail, _busyStage + "…");
 
-            _scopeDetail.Text = snapshot.AllApps ? L10n.T("Tüm uygulamalar") : L10n.T("Yalnızca seçili uygulamalar");
-            if (_scope != null) _scopePreview.Text = _scope.Summary() + "\nmod: " + _scope.Mode + " · " + (_scope.AllApps ? "tümü" : "kapsam") +
-                                                      (_scope.AllApps ? "" : "");
-            _browserToggle.IsChecked = snapshot.Profiles.Exists(delegate(ScopeProfileView p) { return p.Id == "browser" && p.Enabled; });
-            _discordToggle.IsChecked = snapshot.Profiles.Exists(delegate(ScopeProfileView p) { return p.Id == "discord" && p.Enabled; });
-            _allAppsToggle.IsChecked = snapshot.AllApps;
+            SetText(_scopeDetail, snapshot.AllApps ? L10n.T("Tüm uygulamalar") : L10n.T("Yalnızca seçili uygulamalar"));
+            if (_scope != null) SetText(_scopePreview, _scope.Summary() + "\nmod: " + _scope.Mode + " · " + (_scope.AllApps ? "tümü" : "kapsam"));
+            SetChecked(_browserToggle, snapshot.Profiles.Exists(delegate(ScopeProfileView p) { return p.Id == "browser" && p.Enabled; }));
+            SetChecked(_discordToggle, snapshot.Profiles.Exists(delegate(ScopeProfileView p) { return p.Id == "discord" && p.Enabled; }));
+            SetChecked(_allAppsToggle, snapshot.AllApps);
 
-            _modeAuto.IsChecked = snapshot.AutoMode || snapshot.Mode == "auto";
-            _modeWarp.IsChecked = !snapshot.AutoMode && snapshot.Mode == "warp";
-            _modeDpi.IsChecked = !snapshot.AutoMode && snapshot.Mode == "dpi";
-            _modeDescription.Text = snapshot.Mode == "warp"
+            SetChecked(_modeAuto, snapshot.AutoMode || snapshot.Mode == "auto");
+            SetChecked(_modeWarp, !snapshot.AutoMode && snapshot.Mode == "warp");
+            SetChecked(_modeDpi, !snapshot.AutoMode && snapshot.Mode == "dpi");
+            SetText(_modeDescription, snapshot.Mode == "warp"
                 ? "Cloudflare WARP tüneli · IP gizlenir · UDP dahil"
                 : (snapshot.Mode == "dpi" ? "TLS parçalama · IP gizlenmez · Discord ve tarayıcı için SNI filtresini aşar"
-                    : "WARP çalışıyorsa IP gizlenir; engelliyse TLS parçalama motoru devreye girer.");
+                    : "WARP çalışıyorsa IP gizlenir; engelliyse TLS parçalama motoru devreye girer."));
 
-            _netTun.Text = snapshot.Tun.Present ? AppInfoName + " · Up" : "—";
-            _netDns.Text = snapshot.Dns.Ok ? "1.1.1.1 · DoH" : "—";
-            _netFrag.Text = snapshot.FragPort > 0 ? "127.0.0.1:" + snapshot.FragPort : "—";
-            _netIpv6.Text = "otomatik algılanır";
-            _netProvider.Text = Fmt.Provider(snapshot.Provider);
-            _updateText.Text = "Kurulu sürüm: v" + GuiPaths.Version + " · son denetim yok";
+            SetText(_netTun, snapshot.Tun.Present ? AppInfoName + " · Up" : "—");
+            SetText(_netDns, snapshot.Dns.Ok ? "1.1.1.1 · DoH" : "—");
+            SetText(_netFrag, snapshot.FragPort > 0 ? "127.0.0.1:" + snapshot.FragPort : "—");
+            SetText(_netIpv6, "otomatik algılanır");
+            SetText(_netProvider, Fmt.Provider(snapshot.Provider));
+            SetText(_updateText, "Kurulu sürüm: v" + GuiPaths.Version + " · son denetim yok");
 
             if (snapshot.Host.Running)
             {
-                _autoConnectToggle.IsChecked = snapshot.AutoConnect;
-                _autoFallbackToggle.IsChecked = snapshot.AutoFallback;
-                _killSwitchToggle.IsChecked = snapshot.KillSwitch;
+                SetChecked(_autoConnectToggle, snapshot.AutoConnect);
+                SetChecked(_autoFallbackToggle, snapshot.AutoFallback);
+                SetChecked(_killSwitchToggle, snapshot.KillSwitch);
                 _settings.AutoConnect = snapshot.AutoConnect;
                 _settings.AutoFallback = snapshot.AutoFallback;
                 _settings.KillSwitch = snapshot.KillSwitch;
-                _killSwitchHint.Text = snapshot.LeakArmed
+                SetText(_killSwitchHint, snapshot.LeakArmed
                     ? "Koruma etkin · " + snapshot.LeakRules + " kural"
-                    : "Tünel düşünce kapsam uygulamalarının trafiğini keser.";
-                _serviceStatusText.Text = snapshot.ServiceInstalled
+                    : "Tünel düşünce kapsam uygulamalarının trafiğini keser.");
+                SetText(_serviceStatusText, snapshot.ServiceInstalled
                     ? "Windows servisi · " + (snapshot.ServiceRunning ? "çalışıyor" : "durdu")
-                    : "Windows servisi · kurulu değil (görev yedeği)";
+                    : "Windows servisi · kurulu değil (görev yedeği)");
             }
 
             RefreshScopeChips();
             UpdateTray();
-            _logStatusText.Text = snapshot.Host.Running ? L10n.T("canlı") : "dosya";
-            if (!_logsLoaded) { _logPathText.Text = GuiPaths.LogPath(_logName); }
+            SetText(_logStatusText, snapshot.Host.Running ? L10n.T("canlı") : "dosya");
+            if (!_logsLoaded) SetText(_logPathText, GuiPaths.LogPath(_logName));
             _suppress = false;
         }
 
@@ -838,19 +891,19 @@ namespace NestOfNET
         private void ApplyTraffic(JsonObject traffic)
         {
             if (traffic == null) return;
-            var down = new List<long>();
-            var up = new List<long>();
+            _graphDown.Clear();
+            _graphUp.Clear();
             foreach (object item in traffic.GetArray("samples"))
             {
                 JsonObject sample = item as JsonObject;
                 if (sample == null) continue;
-                down.Add(sample.GetLong("down", 0));
-                up.Add(sample.GetLong("up", 0));
+                _graphDown.Add(sample.GetLong("down", 0));
+                _graphUp.Add(sample.GetLong("up", 0));
             }
-            if (down.Count == 0) return;
-            List<long> sliceDown = down.Count > 60 ? down.GetRange(down.Count - 60, 60) : down;
-            List<long> sliceUp = up.Count > 60 ? up.GetRange(up.Count - 60, 60) : up;
-            _graph.SetData(sliceDown, sliceUp);
+            if (_graphDown.Count == 0) return;
+            int skip = Math.Max(0, _graphDown.Count - 60);
+            if (skip == 0) _graph.SetData(_graphDown, _graphUp);
+            else _graph.SetData(_graphDown.GetRange(skip, _graphDown.Count - skip), _graphUp.GetRange(skip, _graphUp.Count - skip));
         }
 
         private void RefreshScopeChips()

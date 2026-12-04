@@ -193,6 +193,13 @@ namespace NestOfNET.Engine
         public CableClient Client;
         public CableStatus Status;
 
+        // /v1/status, watchdog and diagnostics all ask the same question within milliseconds
+        // of each other; each used to cost a loopback HTTP round trip to Cable Engine.
+        private readonly object _aliveGate = new object();
+        private CableClient _aliveClient;
+        private DateTime _aliveAt = DateTime.MinValue;
+        private bool _aliveResult;
+
         public bool IsWarp { get { return EffectiveMode == "warp"; } }
         public long UptimeSeconds
         {
@@ -374,12 +381,35 @@ namespace NestOfNET.Engine
 
         public bool ProcessesAlive()
         {
+            return ProcessesAlive(false);
+        }
+
+        /// <summary>
+        /// Cached liveness probe. The cache is keyed on the Cable client instance so a
+        /// restart cannot inherit the previous process's answer.
+        /// </summary>
+        public bool ProcessesAlive(bool fresh)
+        {
             CableClient client = Client;
             if (client == null || !client.Started) return false;
+            if (!fresh)
+            {
+                lock (_aliveGate)
+                {
+                    if (ReferenceEquals(_aliveClient, client) && (DateTime.UtcNow - _aliveAt).TotalMilliseconds < 1000)
+                        return _aliveResult;
+                }
+            }
             CableStatus status = client.TryStatus();
-            if (status == null) return false;
-            Status = status;
-            return status.Running;
+            bool alive = status != null && status.Running;
+            lock (_aliveGate)
+            {
+                _aliveClient = client;
+                _aliveAt = DateTime.UtcNow;
+                _aliveResult = alive;
+                if (status != null) Status = status;
+            }
+            return alive;
         }
 
         public void EnsureFrag()

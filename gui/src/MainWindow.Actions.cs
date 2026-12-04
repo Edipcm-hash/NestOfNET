@@ -261,11 +261,11 @@ namespace NestOfNET
         private void UpdateModeDescription(string mode)
         {
             if (mode == "warp")
-                _modeDescription.Text = "Cloudflare WARP tüneli · IP gizlenir · UDP dahil";
+                SetText(_modeDescription, "Cloudflare WARP tüneli · IP gizlenir · UDP dahil");
             else if (mode == "dpi")
-                _modeDescription.Text = "TLS parçalama · IP gizlenmez · Discord ve tarayıcı için SNI filtresini aşar";
+                SetText(_modeDescription, "TLS parçalama · IP gizlenmez · Discord ve tarayıcı için SNI filtresini aşar");
             else
-                _modeDescription.Text = "WARP çalışıyorsa IP gizlenir; engelliyse TLS parçalama motoru devreye girer.";
+                SetText(_modeDescription, "WARP çalışıyorsa IP gizlenir; engelliyse TLS parçalama motoru devreye girer.");
         }
 
         private async void DetectBrowserAsync()
@@ -483,13 +483,13 @@ namespace NestOfNET
         private void RefreshNetworkUi()
         {
             if (_snap == null) return;
-            _netTun.Text = _snap.Tun.Present ? AppInfoName + " · Up" : "—";
-            _netDns.Text = _snap.Dns.Ok ? "1.1.1.1 · DoH" + (_snap.Dns.Ms > 0 ? " · " + _snap.Dns.Ms + " ms" : "") : "—";
-            _netFrag.Text = _snap.FragPort > 0 ? "127.0.0.1:" + _snap.FragPort : "—";
-            _netProvider.Text = Fmt.Provider(_snap.Provider);
-            _netControl.Text = "127.0.0.1:" + (_snap.Host.ControlPort > 0 ? _snap.Host.ControlPort : 9098);
-            _netEngine.Text = "NestCore " + GuiPaths.Version;
-            _netGuard.Text = "5 dk · " + _snap.Repairs + " onarım";
+            SetText(_netTun, _snap.Tun.Present ? AppInfoName + " · Up" : "—");
+            SetText(_netDns, _snap.Dns.Ok ? "1.1.1.1 · DoH" + (_snap.Dns.Ms > 0 ? " · " + _snap.Dns.Ms + " ms" : "") : "—");
+            SetText(_netFrag, _snap.FragPort > 0 ? "127.0.0.1:" + _snap.FragPort : "—");
+            SetText(_netProvider, Fmt.Provider(_snap.Provider));
+            SetText(_netControl, "127.0.0.1:" + (_snap.Host.ControlPort > 0 ? _snap.Host.ControlPort : 9098));
+            SetText(_netEngine, "NestCore " + GuiPaths.Version);
+            SetText(_netGuard, "5 dk · " + _snap.Repairs + " onarım");
             if (_endpointList.Children.Count == 0 && _snap.Endpoint != null)
             {
                 _endpointList.Children.Add(MakeEndpointRow(_snap.Endpoint.Address, _snap.Endpoint.Port,

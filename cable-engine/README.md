@@ -45,8 +45,9 @@ go through the tunnel, everything else keeps the normal route and the real IP.
   - `warp` — a from-scratch **WireGuard** client (Noise_IKpsk2, BLAKE2s, ChaCha20-Poly1305,
     X25519, Cloudflare `reserved` bytes, keepalive/rekey) carries IP packets to Cloudflare WARP.
 - **DNS that cannot be poisoned.** UDP/53 is intercepted, resolved over DoH *through the
-  tunnel*, cached by TTL, and the answers are tagged so a domain rule can match later
-  connections to that address.
+  tunnel*, cached by TTL with a 5 s negative entry, deduplicated per name (single-flight so
+  parallel page loads share one DoH request), and the answers are tagged so a domain rule can
+  match later connections to that address.
 - **UDP.** Discord voice and QUIC: packet NAT into WireGuard in `warp` mode, a physical socket
   per flow in `dpi` mode.
 - **Kernel-grade TCP on the internet leg.** In `warp` mode the app's TCP is terminated locally,
@@ -119,6 +120,7 @@ cable.exe --run --mode dpi --scope curl.exe
 cable.exe --probe [--json] [--ports 2408,500]
 cable.exe --udp-test stun.l.google.com 19302
 cable.exe --dns-test discord.com
+cable.exe --dns-test discord.com --repeat 50 --parallel 10 --cold   :: cache + single-flight
 cable.exe --wgtest <host:port> <peerKeyBase64> [--echo]
 cable.exe --tun-test          :: adapter, address, route and capture proof
 cable.exe --dpi-test --full   :: data plane test against a pinned target

@@ -181,6 +181,8 @@ namespace NestOfNET
         private readonly List<double> _down = new List<double>();
         private readonly List<double> _up = new List<double>();
         private int _hoverIndex = -1;
+        private long _dataHash = long.MinValue;
+        private int _dataCount = -1;
         private const double PlotRightPadding = 58;
         private const double PlotBottomPadding = 20;
         private const double PlotTopPadding = 8;
@@ -200,8 +202,33 @@ namespace NestOfNET
         {
             _down.Clear();
             _up.Clear();
-            if (down != null) foreach (long value in down) _down.Add(Math.Max(0, value));
-            if (up != null) foreach (long value in up) _up.Add(Math.Max(0, value));
+            long hash = 17;
+            int count = 0;
+            if (down != null)
+            {
+                foreach (long value in down)
+                {
+                    long clamped = Math.Max(0, value);
+                    _down.Add(clamped);
+                    hash = hash * 31 + clamped;
+                    count++;
+                }
+            }
+            if (up != null)
+            {
+                foreach (long value in up)
+                {
+                    long clamped = Math.Max(0, value);
+                    _up.Add(clamped);
+                    hash = hash * 31 + clamped;
+                    count++;
+                }
+            }
+            // The traffic sampler can return the same 60 points between polls; redrawing the
+            // graph for an unchanged series was pure layout work.
+            if (count == _dataCount && hash == _dataHash) return;
+            _dataCount = count;
+            _dataHash = hash;
             _hoverIndex = -1;
             InvalidateVisual();
         }

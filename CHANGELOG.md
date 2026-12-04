@@ -1,5 +1,27 @@
 # Değişiklik günlüğü
 
+## v2.2 — veri düzlemi ve UI sıcak yolu
+
+- **Cable Engine / süreç sahipliği**: TCP/UDP owner tablosu `Dictionary<long,int>` ile
+  indekslendi; her SYN'de doğrusal tarama yerine 4-tuple üzerinden O(1) arama.
+- **Cable Engine / TCP**: bağlantı başına adres baytları önbelleğe alındı (segment/ACK
+  başına iki dizi daha az), ISN için tek paylaşılan CSPRNG, IPv4 kimlik sayaçlarında
+  `Interlocked`, `Ipv4.TryParse` gereksiz ara diziler olmadan.
+- **DNS**: aynı ad için eşzamanlı sorgular tek DoH isteğinde birleşir (single-flight);
+  512 kayıtlık önbellek süre sırasına göre boşaltılır; 5 sn negatif önbellek; sunucu
+  başına 16 eşzamanlı bağlantı (varsayılan 2 idi).
+- **Motor**: `TunnelRuntime.ProcessesAlive` 1 sn önbellekli; watchdog her saniye taze
+  sorgular, `/v1/status` ve tanılama aynı sonucu paylaşır.
+- **Arayüz**: `ApplySnapshot` yalnız değişen metni atar, durum fırçaları donmuş ve
+  önbellekli; trafik grafiği değişmeyen veride yeniden çizilmez; günlük görünümü son
+  offset'ten artımlı okur ve yalnız yeni satırları ekler.
+- **Ölçüm**: `test/perf.ps1` (selftest süreleri, GUI açılışı, AEAD, DNS önbellek,
+  `/v1/status` p95, `-Strict` eşikleri); `cable.exe --dns-test --repeat/--parallel/--cold`.
+- **Test**: `run-all.ps1` artık Cable Engine selftest'ini de çalıştırır (51/51);
+  arayüz selftest'i günlük kuyruğu/delta testleriyle **41/41**; toplam **35/35** sözleşme testi.
+- Ölçüm (bu makine): 50 × 10 soğuk DNS **49 isabet / 1 DoH / 9 birleşme**, sıcak isabet
+  ~0,01 ms, arayüz açılışı 1,02 s, AEAD 1020 Mbit/s, `/v1/status` 0,41 ms ort / 0,69 ms p95.
+
 ## v2.1 — performans + tamamen kapat
 
 - **Tamamen Kapat ve Sıfırla** (Ayarlar → Tehlikeli Bölge): servis, TUN adaptörü,

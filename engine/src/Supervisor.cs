@@ -698,7 +698,7 @@ namespace NestOfNET.Engine
         private void Watchdog()
         {
             if (_commandActive || _runtime == null || !_runtime.Running || _runtime.Busy) return;
-            if (!_runtime.ProcessesAlive())
+            if (!_runtime.ProcessesAlive(true))
             {
                 if ((DateTime.Now - _lastRestart).TotalSeconds < 5) return;
                 if ((DateTime.Now - _restartWindowStart).TotalMinutes > 5)

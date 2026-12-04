@@ -408,6 +408,8 @@ namespace NestOfNET
                 if (_primaryAction == null || _heroState == null) { error = "hero öğeleri yok"; return false; }
                 if (_pageDashboard == null || _pageScope == null || _pageNetwork == null || _pageLogs == null) { error = "sayfalar yok"; return false; }
                 if (L10n.TranslationCount < 50) { error = "çeviri tablosu eksik"; return false; }
+                LoadLogs();
+                if (_logText.Document == null || _logText.Document.Blocks.Count == 0) { error = "günlük görünümü boş"; return false; }
                 string engine = GuiPaths.ResolveEngine();
                 if (string.IsNullOrEmpty(engine) || !File.Exists(engine)) { error = "motor bulunamadı"; return false; }
                 return true;

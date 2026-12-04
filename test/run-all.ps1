@@ -4,8 +4,9 @@
 
 .DESCRIPTION
     No live tunnel changes: the only engine actions used here are --selftest,
-    --detect, --status, --diagnose and --connect --dry-run. Dry-run writes
-    throw-away configs and runs `sing-box check`, nothing else.
+    --detect, --status, --diagnose and --connect --dry-run. cable.exe --selftest is
+    purely offline (crypto, TCP state machine, wire format). Dry-run writes
+    throw-away configs and runs the compatibility check, nothing else.
 
 .EXAMPLE
     powershell -NoProfile -ExecutionPolicy Bypass -File nestofnet\test\run-all.ps1
@@ -69,13 +70,17 @@ Check 'kill switch durumu JSON' ($leak.Code -eq 0 -and $null -ne $leakJson -and 
 $result = Run-Engine @('--selftest')
 Check 'motor selftest 72/72' ($result.Code -eq 0 -and $result.Output -match '72/72') $result.Output.Trim()
 
+$cableExe = Join-Path $dist 'cable.exe'
+$cableResult = & $cableExe --selftest 2>&1 | Out-String
+Check 'Cable Engine selftest 51/51' ($LASTEXITCODE -eq 0 -and $cableResult -match '51/51') $cableResult.Trim()
+
 $outFile = Join-Path $env:TEMP ("nest-selftest-" + [guid]::NewGuid().ToString('N') + ".txt")
 $errFile = $outFile + ".err"
 $selftest = Start-Process -FilePath $gui -ArgumentList '--selftest' -NoNewWindow -Wait -PassThru `
     -RedirectStandardOutput $outFile -RedirectStandardError $errFile
 $result = ''
 if (Test-Path -LiteralPath $outFile) { $result = Get-Content -LiteralPath $outFile -Raw }
-Check 'arayuz selftest 29/29' ($selftest.ExitCode -eq 0 -and $result -match '29/29') $result.Trim()
+Check 'arayuz selftest 41/41' ($selftest.ExitCode -eq 0 -and $result -match '41/41') $result.Trim()
 
 $run = Start-Process -FilePath $gui -ArgumentList '--smoke' -NoNewWindow -Wait -PassThru
 Check 'arayuz duman testi' ($run.ExitCode -eq 0) ("cikis " + $run.ExitCode)

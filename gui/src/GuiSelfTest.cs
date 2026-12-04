@@ -98,6 +98,54 @@ namespace NestOfNET
             string engine = GuiPaths.ResolveEngine();
             Check("motor çözümleme", !string.IsNullOrEmpty(engine));
 
+            Section("Günlük kuyruğu");
+            string logPath = Path.Combine(Path.GetTempPath(), "nest-log-" + Guid.NewGuid().ToString("N") + ".log");
+            string crlfPath = logPath + ".crlf";
+            try
+            {
+                File.WriteAllText(logPath, "bir\niki\n");
+                var reader = new LogTailReader();
+                string[] first = reader.Read(logPath, 10);
+                Check("günlük ilk okuma", first.Length == 2 && first[0] == "bir" && first[1] == "iki");
+                File.AppendAllText(logPath, "üç\n");
+                string[] second = reader.Read(logPath, 10);
+                Check("günlük artımlı okuma", second.Length == 3 && second[2] == "üç");
+                File.AppendAllText(logPath, "yarım");
+                string[] third = reader.Read(logPath, 10);
+                Check("günlük yarım satır bekletilir", third.Length == 3);
+                File.AppendAllText(logPath, " satır\n");
+                string[] fourth = reader.Read(logPath, 10);
+                Check("günlük tamamlanan satır", fourth.Length == 4 && fourth[3] == "yarım satır");
+                string[] limited = reader.Read(logPath, 2);
+                Check("günlük son N satır", limited.Length == 2 && limited[1] == "yarım satır");
+                File.WriteAllText(logPath, "yeni\n");
+                string[] rotated = reader.Read(logPath, 10);
+                Check("günlük küçülen dosya sıfırlanır", rotated.Length == 1 && rotated[0] == "yeni");
+                File.WriteAllText(crlfPath, "a\r\nb\r\n");
+                string[] crlf = new LogTailReader().Read(crlfPath, 10);
+                Check("günlük CRLF temizlenir", crlf.Length == 2 && crlf[0] == "a" && crlf[1] == "b");
+
+                var rendered = new List<string>(new string[] { "a", "b" });
+                int cut, start;
+                LogDelta.Compute(rendered, new List<string>(new string[] { "a", "b", "c" }), true, out cut, out start);
+                Check("günlük ekleme deltası", cut == 0 && start == 2);
+                LogDelta.Compute(rendered, new List<string>(new string[] { "a", "b", "b" }), true, out cut, out start);
+                Check("günlük yinelenen satır", cut == 0 && start == 2);
+                LogDelta.Compute(new List<string>(new string[] { "a", "b", "c" }),
+                    new List<string>(new string[] { "b", "c", "d" }), true, out cut, out start);
+                Check("günlük kayan pencere", cut == 1 && start == 2);
+                LogDelta.Compute(rendered, new List<string>(new string[] { "x", "y" }), true, out cut, out start);
+                Check("günlük uyuşmazlıkta yeniden kur", cut < 0);
+                LogDelta.Compute(rendered, new List<string>(new string[] { "a", "b" }), false, out cut, out start);
+                Check("günlük arama değişince yeniden kur", cut < 0);
+            }
+            catch { Check("günlük kuyruğu", false); }
+            finally
+            {
+                try { File.Delete(logPath); } catch { }
+                try { File.Delete(crlfPath); } catch { }
+            }
+
             try { File.Delete(dummy); } catch { }
 
             Console.WriteLine();

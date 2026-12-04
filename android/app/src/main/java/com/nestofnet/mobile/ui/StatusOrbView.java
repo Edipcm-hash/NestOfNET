@@ -95,6 +95,17 @@ public final class StatusOrbView extends View {
         if (animate) handler.postDelayed(ticker, 50);
     }
 
+    /** Stops the paint loop while the activity is in the background. */
+    public void stopAnimation() {
+        handler.removeCallbacks(ticker);
+    }
+
+    public void startAnimation() {
+        if (!animate || !isAttachedToWindow()) return;
+        handler.removeCallbacks(ticker);
+        handler.postDelayed(ticker, 50);
+    }
+
     @Override
     protected void onDetachedFromWindow() {
         handler.removeCallbacks(ticker);

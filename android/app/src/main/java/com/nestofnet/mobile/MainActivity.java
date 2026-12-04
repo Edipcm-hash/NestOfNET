@@ -184,14 +184,15 @@ public final class MainActivity extends Activity {
     protected void onResume() {
         super.onResume();
         paused = false;
-        if (snapshot == null) fetchNow();
-        else schedule();
+        orb.startAnimation();
+        fetchNow();
     }
 
     @Override
     protected void onPause() {
         paused = true;
         main.removeCallbacks(tick);
+        orb.stopAnimation();
         super.onPause();
     }
 

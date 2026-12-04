@@ -45,6 +45,24 @@ namespace NestOfNET.Engine
             catch { }
         }
 
+        /// <summary>
+        /// Private-network firewall rule for the mobile control listener. Only added while
+        /// LAN access is enabled; delete is safe when the rule does not exist.
+        /// </summary>
+        public static void SetMobileFirewall(bool enable, int port)
+        {
+            try
+            {
+                Shell.Run("netsh", "advfirewall firewall delete rule name=\"NestOfNET Mobile\"", 12000);
+                if (enable && port > 0)
+                {
+                    Shell.Run("netsh", "advfirewall firewall add rule name=\"NestOfNET Mobile\" dir=in action=allow protocol=TCP localport="
+                        + port.ToString() + " profile=private", 12000);
+                }
+            }
+            catch { }
+        }
+
         // ------------------------------------------------------------- service --
         public static bool ServiceExists()
         {

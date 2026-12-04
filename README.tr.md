@@ -122,6 +122,21 @@ dist\NestOfNET.Engine.exe --leak-status --json
   `HH:mm` başlangıç/bitiş aralığıyla sınırlar.
 - Profil değişince tünel yeni kapsamla yeniden başlar; bağlantı kesilmez.
 
+## Android uygulaması
+
+`android/` altında NestOfNET'in mobil istemcisi var: dashboard, kapsam, profiller, günlükler
+ve ayarlar telefonda; Windows tünelini yerel kontrol API'si üzerinden yönetir. Bağımsız bir
+Android VPN'i değildir.
+
+```powershell
+powershell -ExecutionPolicy Bypass -File android\build.ps1 -Release
+```
+
+APK: `dist\android\NestOfNET-Mobile-1.0.0.apk`. PC'de **Ayarlar → Telefon → LAN erişimi**'ni
+açıp adresi ve jetonu kopyalayın; telefonda Ayarlar'a girin. USB modunda
+`adb reverse tcp:9098 tcp:9098` ve `127.0.0.1` kullanılır. Ayrıntı:
+[android/README.md](android/README.md).
+
 ## Bilinen sınırlar
 
 - **Kod imzalama yok** (bu sürümde istenmedi). Smart App Control / SmartScreen imzasız
@@ -132,8 +147,9 @@ dist\NestOfNET.Engine.exe --leak-status --json
 - **Kill switch uygulama düzeyindedir**; sistem DNS'i için WFP tabanlı DNS kilidi
   v2.1'dedir. `allApps` modunda tüm süreçleri bloklamak yerine yalnız bilinen yollar
   korunur.
-- **Android yok**; bu sürüm Windows'a odaklıdır.
-- DPI modu IP gizlemez.
+- **Bağımsız Android tüneli yok.** `android/` altındaki uygulama Windows tünelinin mobil
+  istemcisidir (dashboard, kapsam, profiller, günlükler, ayarlar). Telefonun kendi trafiğini
+  taşımaz; VpnService tabanlı tünel ayrı bir sürüm kararıdır.
 - İki otomatik yönlendirmeli TUN aynı anda çalışamaz; NestOfNET devralır.
 
 ## Geliştirme
@@ -142,6 +158,8 @@ dist\NestOfNET.Engine.exe --leak-status --json
 powershell -ExecutionPolicy Bypass -File build.ps1 -Smoke
 powershell -ExecutionPolicy Bypass -File test\run-all.ps1
 powershell -ExecutionPolicy Bypass -File test\perf.ps1
+powershell -ExecutionPolicy Bypass -File android\build.ps1 -Release
+powershell -ExecutionPolicy Bypass -File test\android-matrix.ps1
 ```
 
 - `engine/src` — NestCore (C# 5, .NET Framework 4.8)

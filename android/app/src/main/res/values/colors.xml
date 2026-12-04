@@ -1,0 +1,20 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <color name="bg">#070B14</color>
+    <color name="bg2">#0A1120</color>
+    <color name="card">#0E1626</color>
+    <color name="card2">#111B2E</color>
+    <color name="stroke">#1B2940</color>
+    <color name="stroke_soft">#152136</color>
+    <color name="text">#E9EFFA</color>
+    <color name="text2">#94A2BF</color>
+    <color name="muted">#5E708C</color>
+    <color name="mint">#4DE1C1</color>
+    <color name="iris">#7C8CFF</color>
+    <color name="violet">#C56BFF</color>
+    <color name="amber">#FFB86B</color>
+    <color name="red">#FF6B81</color>
+    <color name="nav_bg">#0A101C</color>
+    <color name="ink">#071018</color>
+    <color name="transparent">#00000000</color>
+</resources>

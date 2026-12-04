@@ -1,0 +1,64 @@
+plugins {
+    id 'com.android.application'
+}
+
+def localProps = new Properties()
+def lp = rootProject.file('local.properties')
+if (lp.exists()) {
+    lp.withInputStream { localProps.load(it) }
+}
+
+android {
+    namespace 'com.nestofnet.mobile'
+    compileSdk 36
+
+    defaultConfig {
+        applicationId 'com.nestofnet.mobile'
+        minSdk 24
+        targetSdk 36
+        versionCode 100
+        versionName '1.0.0'
+
+        testInstrumentationRunner 'androidx.test.runner.AndroidJUnitRunner'
+        vectorDrawables.useSupportLibrary false
+    }
+
+    buildTypes {
+        release {
+            // v1: no shrinker; keep the first release predictable. Debug-signed so the
+            // physical-device test APK is installable; replace with a real keystore later.
+            minifyEnabled false
+            shrinkResources false
+            signingConfig signingConfigs.debug
+            proguardFiles getDefaultProguardFile('proguard-android-optimize.txt'), 'proguard-rules.pro'
+        }
+        debug {
+            applicationIdSuffix '.debug'
+            versionNameSuffix '-debug'
+        }
+    }
+
+    compileOptions {
+        sourceCompatibility JavaVersion.VERSION_17
+        targetCompatibility JavaVersion.VERSION_17
+    }
+
+    buildFeatures {
+        buildConfig true
+    }
+
+    testOptions {
+        unitTests.returnDefaultValues = true
+    }
+}
+
+dependencies {
+    testImplementation 'junit:junit:4.13.2'
+    testImplementation 'org.json:json:20240303'
+
+    androidTestImplementation 'androidx.test:core:1.6.1'
+    androidTestImplementation 'androidx.test:runner:1.6.2'
+    androidTestImplementation 'androidx.test:rules:1.6.1'
+    androidTestImplementation 'androidx.test.ext:junit:1.2.1'
+    androidTestImplementation 'androidx.test.espresso:espresso-core:3.6.1'
+}

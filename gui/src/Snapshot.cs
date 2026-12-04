@@ -128,6 +128,7 @@ namespace NestOfNET
         public bool AutoConnect = true;
         public bool AutoFallback = true;
         public bool KillSwitch = true;
+        public bool LanAccess;
         public bool LeakArmed;
         public int LeakRules;
         public bool ServiceInstalled;
@@ -138,6 +139,7 @@ namespace NestOfNET
         public DnsInfo Dns = new DnsInfo();
         public LatencyInfo Latency = new LatencyInfo();
         public string PublicIp = "";
+        public string LanAddress = "";
         public ProviderInfo Provider;
         public TrafficInfo Traffic = new TrafficInfo();
         public List<ScopeProfileView> Profiles = new List<ScopeProfileView>();
@@ -275,6 +277,7 @@ namespace NestOfNET
                     Uptime = host.GetLong("uptimeSec", 0),
                     ControlPort = host.GetInt("controlPort", 0)
                 };
+                snapshot.LanAddress = host.GetString("lanAddress", "");
             }
 
             JsonObject heal = json.GetObject("heal");
@@ -302,6 +305,7 @@ namespace NestOfNET
                 snapshot.AutoConnect = engine.GetBool("autoConnect", true);
                 snapshot.AutoFallback = engine.GetBool("autoFallback", true);
                 snapshot.KillSwitch = engine.GetBool("killSwitch", true);
+                snapshot.LanAccess = engine.GetBool("lanAccess", false);
             }
             JsonObject leak = json.GetObject("leakGuard");
             if (leak != null)

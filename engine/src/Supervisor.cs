@@ -3,6 +3,9 @@ using System.Collections.Generic;
 using System.Diagnostics;
 using System.Globalization;
 using System.IO;
+using System.Net;
+using System.Net.NetworkInformation;
+using System.Net.Sockets;
 using System.Threading;
 
 namespace NestOfNET.Engine
@@ -72,6 +75,8 @@ namespace NestOfNET.Engine
         private bool _installed;
         private bool _bootMode;
         private volatile bool _commandActive;
+        private volatile bool _controlReload;
+        private volatile bool _controlReloadLan;
 
         private readonly List<EventRecord> _events = new List<EventRecord>();
         private int _eventSeq;
@@ -852,6 +857,8 @@ namespace NestOfNET.Engine
             host["pid"] = Native.CurrentProcessId;
             host["uptimeSec"] = (long)(DateTime.Now - _hostStarted).TotalSeconds;
             host["controlPort"] = _controlPort;
+            host["lanAccess"] = _server != null && _server.LanAccess;
+            host["lanAddress"] = LanAddress();
             json["host"] = host;
 
             var service = new JsonObject();
@@ -899,6 +906,7 @@ namespace NestOfNET.Engine
             engineSettings["autoConnect"] = _settings.AutoConnect;
             engineSettings["autoFallback"] = _settings.AutoFallback;
             engineSettings["killSwitch"] = _settings.KillSwitch;
+            engineSettings["lanAccess"] = _settings.LanAccess;
             engineSettings["fragMode"] = _settings.FragMode;
             json["engine"] = engineSettings;
             json["leakGuard"] = LeakGuard.Status();
@@ -1189,6 +1197,16 @@ namespace NestOfNET.Engine
                         _settings.AutoConnect = request.GetBool("autoConnect", _settings.AutoConnect);
                         _settings.AutoFallback = request.GetBool("autoFallback", _settings.AutoFallback);
                         _settings.KillSwitch = request.GetBool("killSwitch", _settings.KillSwitch);
+                        bool lanAccess = request.GetBool("lanAccess", _settings.LanAccess);
+                        if (lanAccess != _settings.LanAccess)
+                        {
+                            _settings.LanAccess = lanAccess;
+                            try { SystemAccess.SetMobileFirewall(lanAccess, _controlPort); } catch { }
+                            _controlReloadLan = lanAccess;
+                            _controlReload = true;
+                            response["lanAccess"] = lanAccess;
+                            response["restart"] = true;
+                        }
                         if (!_settings.KillSwitch) DisarmLeakGuard();
                         _settings.Save();
                         response["ok"] = true;
@@ -1222,6 +1240,11 @@ namespace NestOfNET.Engine
         // ---------------------------------------------------------------- host --
         public int RunHost(bool bootMode)
         {
+            return RunHost(bootMode, false);
+        }
+
+        public int RunHost(bool bootMode, bool lanOverride)
+        {
             bool created;
             _hostMutex = new Mutex(true, @"Global\NestOfNET.Host", out created);
             if (!created)
@@ -1230,8 +1253,13 @@ namespace NestOfNET.Engine
                 return 8;
             }
             Initialize(bootMode);
+            if (lanOverride && !_settings.LanAccess)
+            {
+                _settings.LanAccess = true;
+                _settings.Save();
+            }
             _controlPort = Network.FreeTcpPort(AppInfo.ControlPort);
-            _server = new ControlServer(this, _controlPort, _token);
+            _server = new ControlServer(this, _controlPort, _token, _settings.LanAccess);
             try
             {
                 _server.Start();
@@ -1242,7 +1270,16 @@ namespace NestOfNET.Engine
                 return 7;
             }
             _controlPort = _server.Port;
-            Log.Ok("NestOfNET motoru hazır · kontrol 127.0.0.1:" + _controlPort);
+            if (_server.LanAccess)
+            {
+                SystemAccess.SetMobileFirewall(true, _controlPort);
+                Log.Ok("NestOfNET motoru hazır · kontrol 0.0.0.0:" + _controlPort + " (LAN) · " + LanAddress());
+            }
+            else
+            {
+                SystemAccess.SetMobileFirewall(false, _controlPort);
+                Log.Ok("NestOfNET motoru hazır · kontrol 127.0.0.1:" + _controlPort);
+            }
             AddEvent("host", "Motor başladı");
             try { File.WriteAllText(Paths.HostPidPath, Native.CurrentProcessId.ToString()); } catch { }
             WriteState();
@@ -1315,6 +1352,35 @@ namespace NestOfNET.Engine
         }
 
         public void RequestShutdown() { _shutdown = true; }
+
+        /// <summary>True once after a set-settings call changed the LAN listener mode.</summary>
+        public bool ConsumeControlReload(out bool lanAccess)
+        {
+            lanAccess = _controlReloadLan;
+            if (!_controlReload) return false;
+            _controlReload = false;
+            return true;
+        }
+
+        private static string LanAddress()
+        {
+            try
+            {
+                foreach (NetworkInterface adapter in NetworkInterface.GetAllNetworkInterfaces())
+                {
+                    if (adapter.OperationalStatus != OperationalStatus.Up) continue;
+                    if (adapter.NetworkInterfaceType == NetworkInterfaceType.Loopback) continue;
+                    foreach (UnicastIPAddressInformation info in adapter.GetIPProperties().UnicastAddresses)
+                    {
+                        if (info.Address.AddressFamily != AddressFamily.InterNetwork) continue;
+                        if (IPAddress.IsLoopback(info.Address)) continue;
+                        return info.Address.ToString();
+                    }
+                }
+            }
+            catch { }
+            return "";
+        }
 
         // ------------------------------------------------------------- helpers --
         public JsonObject LogsJson(string name, int tail)

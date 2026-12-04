@@ -1,0 +1,79 @@
+<?xml version="1.0" encoding="utf-8"?>
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    android:id="@+id/bottomNav"
+    android:layout_width="match_parent"
+    android:layout_height="64dp"
+    android:orientation="horizontal"
+    android:background="@color/nav_bg"
+    android:paddingTop="4dp">
+
+    <LinearLayout
+        android:id="@+id/nav_dashboard"
+        style="@style/NavItem">
+        <ImageView
+            android:id="@+id/navIconDashboard"
+            style="@style/NavIcon"
+            android:src="@drawable/ic_home"
+            android:contentDescription="@string/nav_dashboard" />
+        <TextView
+            android:id="@+id/navLabelDashboard"
+            style="@style/NavLabel"
+            android:text="@string/nav_dashboard" />
+    </LinearLayout>
+
+    <LinearLayout
+        android:id="@+id/nav_scope"
+        style="@style/NavItem">
+        <ImageView
+            android:id="@+id/navIconScope"
+            style="@style/NavIcon"
+            android:src="@drawable/ic_shield"
+            android:contentDescription="@string/nav_scope" />
+        <TextView
+            android:id="@+id/navLabelScope"
+            style="@style/NavLabel"
+            android:text="@string/nav_scope" />
+    </LinearLayout>
+
+    <LinearLayout
+        android:id="@+id/nav_profiles"
+        style="@style/NavItem">
+        <ImageView
+            android:id="@+id/navIconProfiles"
+            style="@style/NavIcon"
+            android:src="@drawable/ic_layers"
+            android:contentDescription="@string/nav_profiles" />
+        <TextView
+            android:id="@+id/navLabelProfiles"
+            style="@style/NavLabel"
+            android:text="@string/nav_profiles" />
+    </LinearLayout>
+
+    <LinearLayout
+        android:id="@+id/nav_logs"
+        style="@style/NavItem">
+        <ImageView
+            android:id="@+id/navIconLogs"
+            style="@style/NavIcon"
+            android:src="@drawable/ic_list"
+            android:contentDescription="@string/nav_logs" />
+        <TextView
+            android:id="@+id/navLabelLogs"
+            style="@style/NavLabel"
+            android:text="@string/nav_logs" />
+    </LinearLayout>
+
+    <LinearLayout
+        android:id="@+id/nav_settings"
+        style="@style/NavItem">
+        <ImageView
+            android:id="@+id/navIconSettings"
+            style="@style/NavIcon"
+            android:src="@drawable/ic_settings"
+            android:contentDescription="@string/nav_settings" />
+        <TextView
+            android:id="@+id/navLabelSettings"
+            style="@style/NavLabel"
+            android:text="@string/nav_settings" />
+    </LinearLayout>
+</LinearLayout>

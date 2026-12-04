@@ -1,0 +1,177 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">NestOfNET</string>
+    <string name="app_subtitle">mobile client</string>
+    <string name="demo_badge">DEMO</string>
+
+    <string name="nav_dashboard">Overview</string>
+    <string name="nav_scope">Scope</string>
+    <string name="nav_profiles">Profiles</string>
+    <string name="nav_logs">Logs</string>
+    <string name="nav_settings">Settings</string>
+
+    <string name="state_connected">CONNECTED</string>
+    <string name="state_degraded">DEGRADED</string>
+    <string name="state_connecting">CONNECTING</string>
+    <string name="state_disconnected">OFF</string>
+    <string name="state_not_installed">NOT INSTALLED</string>
+    <string name="state_offline">NO CONNECTION</string>
+
+    <string name="tunnel_healthy">Tunnel healthy</string>
+    <string name="tunnel_problem">Tunnel has a problem</string>
+    <string name="tunnel_closed">Tunnel closed</string>
+    <string name="ip_hidden">IP hidden</string>
+    <string name="ip_visible">IP not hidden</string>
+    <string name="over_warp">via WARP</string>
+    <string name="over_dpi">via DPI</string>
+    <string name="not_measured">not measured</string>
+    <string name="hero_browser_fallback">browser</string>
+    <string name="hero_extra">%1$d custom</string>
+    <string name="hero_custom_none">custom apps</string>
+    <string name="auto_suffix"> · auto</string>
+    <string name="scope_process_chip">%1$d processes</string>
+    <string name="scope_custom_chip">+ %1$d custom</string>
+    <string name="log_source">%1$d lines · %2$s</string>
+
+    <string name="btn_connect">Connect</string>
+    <string name="btn_disconnect">Disconnect</string>
+    <string name="btn_install_connect">Install and Connect</string>
+    <string name="btn_repair">Repair</string>
+    <string name="btn_reconnect">Reconnect</string>
+    <string name="btn_working">Working…</string>
+    <string name="btn_save">Save</string>
+    <string name="btn_cancel">Cancel</string>
+    <string name="btn_delete">Delete</string>
+    <string name="btn_test">Test connection</string>
+
+    <string name="label_latency">LATENCY</string>
+    <string name="label_download">DOWNLOAD</string>
+    <string name="label_upload">UPLOAD</string>
+    <string name="label_ip">EXIT IP</string>
+    <string name="session">Session</string>
+    <string name="today">Today</string>
+
+    <string name="section_traffic">LIVE TRAFFIC</string>
+    <string name="section_status">CONNECTION STATUS</string>
+    <string name="last_60s">last 60 s</string>
+    <string name="now">now</string>
+    <string name="section_connection">CONNECTION</string>
+    <string name="detail_mode">Mode</string>
+    <string name="detail_endpoint">Endpoint</string>
+    <string name="detail_tun">TUN</string>
+    <string name="detail_dns">DNS</string>
+    <string name="detail_uptime">Uptime</string>
+    <string name="detail_provider">Provider</string>
+    <string name="detail_today">Today</string>
+    <string name="section_scope">SCOPE</string>
+    <string name="scope_edit">Edit</string>
+    <string name="scope_empty">Scope is empty</string>
+    <string name="section_events">RECENT EVENTS</string>
+    <string name="section_host">PC STATUS</string>
+    <string name="host_service">Windows service</string>
+    <string name="host_engine">Engine</string>
+    <string name="host_kill_switch">Kill switch</string>
+    <string name="host_running">running</string>
+    <string name="host_stopped">stopped</string>
+    <string name="host_installed">installed</string>
+    <string name="host_not_installed">not installed</string>
+    <string name="host_armed">armed · %1$d rules</string>
+    <string name="host_disarmed">ready</string>
+
+    <string name="mode_title">TUNNEL MODE</string>
+    <string name="mode_auto">Automatic</string>
+    <string name="mode_warp">WARP</string>
+    <string name="mode_dpi">DPI</string>
+    <string name="mode_desc_auto">WARP hides the IP when it works; if blocked, the TLS fragmenter takes over.</string>
+    <string name="mode_desc_warp">Cloudflare WARP tunnel · IP hidden · UDP included</string>
+    <string name="mode_desc_dpi">TLS fragmentation · IP not hidden · bypasses SNI filtering for Discord and the browser</string>
+
+    <string name="scope_all_title">All applications</string>
+    <string name="scope_all_desc">When on, all PC traffic goes through the tunnel instead of the selected apps.</string>
+    <string name="scope_profiles_title">SCOPE PROFILES</string>
+    <string name="scope_processes">%1$d processes</string>
+    <string name="scope_domains">%1$d domains</string>
+    <string name="scope_note">Custom apps are added in the NestOfNET UI on the PC; here you can enable or disable them.</string>
+
+    <string name="profiles_ssid">NETWORK</string>
+    <string name="profiles_active">ACTIVE</string>
+    <string name="profiles_new">Turn current scope into a profile</string>
+    <string name="profiles_note">Switching profiles restarts the tunnel on the PC with the new scope; the connection is not dropped.</string>
+    <string name="profiles_dialog_title">Profile name</string>
+    <string name="profiles_dialog_hint">e.g. Home, Office</string>
+    <string name="profiles_auto">SSID: %1$s</string>
+    <string name="profiles_window">%1$s – %2$s</string>
+    <string name="profiles_delete_title">Delete profile?</string>
+    <string name="profiles_delete_desc">%1$s will be permanently deleted.</string>
+    <string name="profiles_empty">No profiles yet.</string>
+
+    <string name="log_tab_engine">Engine</string>
+    <string name="log_tab_tunnel">Tunnel</string>
+    <string name="log_tab_frag">Fragmenter</string>
+    <string name="log_tab_guard">Guard</string>
+    <string name="log_search_hint">Search…</string>
+    <string name="log_copy">Copy</string>
+    <string name="log_copied">Log copied to clipboard</string>
+    <string name="log_empty">This log is empty. Lines appear here when the tunnel starts.</string>
+    <string name="log_lines">%1$d lines</string>
+    <string name="log_offline">PC connection required for logs</string>
+
+    <string name="settings_connection">CONNECTION</string>
+    <string name="settings_host">PC address</string>
+    <string name="settings_host_hint">192.168.1.20 or 127.0.0.1</string>
+    <string name="settings_port">Port</string>
+    <string name="settings_token">Access token</string>
+    <string name="settings_token_hint">contents of control.token</string>
+    <string name="settings_saved">Connection settings saved</string>
+    <string name="settings_test_ok">PC is responding</string>
+    <string name="settings_test_fail">PC unreachable</string>
+    <string name="settings_hint_usb">USB: with debugging enabled on the phone, run \'adb reverse tcp:9098 tcp:9098\' on the PC and use 127.0.0.1 as the address.</string>
+    <string name="settings_hint_lan">Wi-Fi: on the PC open NestOfNET → Settings → Phone and enable LAN access; enter the PC\'s LAN IP on the phone. The token is shown in the same card.</string>
+    <string name="settings_view">APPEARANCE</string>
+    <string name="settings_language">Language</string>
+    <string name="settings_refresh">Refresh interval</string>
+    <string name="settings_refresh_value">%1$d s</string>
+    <string name="settings_demo">DEMO MODE</string>
+    <string name="settings_demo_desc">Preview the UI with sample data, without a PC; no real tunnel is opened.</string>
+    <string name="settings_about">ABOUT</string>
+    <string name="settings_version">Version</string>
+    <string name="settings_engine">Windows engine</string>
+    <string name="settings_license">License</string>
+    <string name="settings_server">Server</string>
+    <string name="settings_unknown">unknown</string>
+
+    <string name="banner_no_server_title">No PC connection yet</string>
+    <string name="banner_no_server_desc">Enter the NestOfNET Windows engine address and token in settings.</string>
+    <string name="banner_error_title">PC unreachable</string>
+    <string name="banner_error_desc">%1$s</string>
+    <string name="banner_go_settings">Settings</string>
+
+    <string name="toast_connected">Connected</string>
+    <string name="toast_disconnected">Disconnected</string>
+    <string name="toast_command_failed">Command failed</string>
+    <string name="toast_scope_updated">Scope updated</string>
+    <string name="toast_profile_switched">Profile switched</string>
+    <string name="toast_profile_saved">Profile saved</string>
+    <string name="toast_profile_deleted">Profile deleted</string>
+    <string name="toast_offline">Set up the PC connection first</string>
+    <string name="toast_unauthorized">Invalid token; check settings</string>
+    <string name="toast_error">%1$s</string>
+
+    <string name="error_unauthorized">Invalid token. Copy control.token from the PC.</string>
+    <string name="error_connect">PC unreachable. Check the address, port, firewall and token.</string>
+    <string name="error_generic">Unexpected error: %1$s</string>
+    <string name="error_invalid_json">The PC returned an invalid response.</string>
+
+    <string name="refresh">Refresh</string>
+    <string name="close">Close</string>
+    <string name="open_settings">Open settings</string>
+    <string name="copy">Copy</string>
+    <string name="connected_to">%1$s · %2$s</string>
+
+    <string-array name="refresh_intervals">
+        <item>1 s</item>
+        <item>2 s</item>
+        <item>5 s</item>
+        <item>10 s</item>
+    </string-array>
+</resources>

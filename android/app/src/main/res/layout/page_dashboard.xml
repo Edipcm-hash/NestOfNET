@@ -1,0 +1,415 @@
+<?xml version="1.0" encoding="utf-8"?>
+<ScrollView xmlns:android="http://schemas.android.com/apk/res/android"
+    android:layout_width="match_parent"
+    android:layout_height="match_parent"
+    android:fillViewport="true"
+    android:scrollbars="none"
+    android:clipToPadding="false"
+    android:visibility="gone">
+
+    <LinearLayout
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:orientation="vertical"
+        android:paddingLeft="@dimen/page_pad"
+        android:paddingRight="@dimen/page_pad"
+        android:paddingTop="4dp"
+        android:paddingBottom="24dp">
+
+        <LinearLayout
+            android:id="@+id/bannerCard"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:orientation="vertical"
+            android:background="@drawable/bg_banner"
+            android:padding="12dp"
+            android:layout_marginBottom="10dp"
+            android:visibility="gone">
+
+            <TextView
+                android:id="@+id/bannerTitle"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:textColor="@color/amber"
+                android:textSize="13sp"
+                android:fontFamily="sans-serif-medium" />
+
+            <TextView
+                android:id="@+id/bannerDesc"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="3dp"
+                android:textColor="@color/text2"
+                android:textSize="11.5sp" />
+
+            <Button
+                android:id="@+id/bannerAction"
+                style="@style/NestButtonGhost"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="8dp"
+                android:minHeight="36dp"
+                android:text="@string/banner_go_settings" />
+        </LinearLayout>
+
+        <LinearLayout
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:orientation="vertical"
+            android:background="@drawable/bg_card"
+            android:padding="14dp"
+            android:layout_marginBottom="10dp">
+
+            <LinearLayout
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:orientation="horizontal"
+                android:gravity="center_vertical">
+
+                <com.nestofnet.mobile.ui.StatusOrbView
+                    android:id="@+id/orb"
+                    android:layout_width="104dp"
+                    android:layout_height="104dp" />
+
+                <LinearLayout
+                    android:layout_width="0dp"
+                    android:layout_height="wrap_content"
+                    android:layout_weight="1"
+                    android:layout_marginStart="8dp"
+                    android:orientation="vertical">
+
+                    <TextView
+                        style="@style/NestLabel"
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:text="@string/section_status" />
+
+                    <TextView
+                        android:id="@+id/heroState"
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:layout_marginTop="2dp"
+                        android:text="@string/state_offline"
+                        android:textColor="@color/text"
+                        android:textSize="25sp"
+                        android:fontFamily="sans-serif-medium" />
+
+                    <TextView
+                        android:id="@+id/heroDetail"
+                        style="@style/NestBody"
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:layout_marginTop="2dp" />
+
+                    <TextView
+                        android:id="@+id/heroMeta"
+                        style="@style/NestLabel"
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:layout_marginTop="6dp" />
+                </LinearLayout>
+            </LinearLayout>
+
+            <LinearLayout
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:orientation="horizontal"
+                android:layout_marginTop="12dp">
+
+                <Button
+                    android:id="@+id/btnPrimary"
+                    style="@style/NestButton"
+                    android:layout_width="0dp"
+                    android:layout_height="wrap_content"
+                    android:layout_weight="1"
+                    android:text="@string/btn_connect" />
+
+                <Button
+                    android:id="@+id/btnRepair"
+                    style="@style/NestButtonGhost"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:layout_marginStart="8dp"
+                    android:text="@string/btn_repair" />
+
+                <Button
+                    android:id="@+id/btnReconnect"
+                    style="@style/NestButtonGhost"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:layout_marginStart="6dp"
+                    android:text="@string/btn_reconnect" />
+            </LinearLayout>
+
+            <ProgressBar
+                android:id="@+id/busyBar"
+                style="?android:attr/progressBarStyleHorizontal"
+                android:layout_width="match_parent"
+                android:layout_height="3dp"
+                android:layout_marginTop="10dp"
+                android:indeterminate="true"
+                android:indeterminateTint="@color/mint"
+                android:visibility="gone" />
+        </LinearLayout>
+
+        <LinearLayout
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:orientation="horizontal"
+            android:layout_marginBottom="8dp">
+
+            <LinearLayout
+                android:layout_width="0dp"
+                android:layout_height="wrap_content"
+                android:layout_weight="1"
+                android:orientation="vertical"
+                android:background="@drawable/bg_card_soft"
+                android:padding="12dp">
+
+                <TextView style="@style/NestLabel" android:layout_width="wrap_content"
+                    android:layout_height="wrap_content" android:text="@string/label_latency" />
+                <TextView android:id="@+id/latencyValue" style="@style/NestValue"
+                    android:layout_width="wrap_content" android:layout_height="wrap_content"
+                    android:layout_marginTop="4dp" android:text="—" />
+                <TextView android:id="@+id/latencySub" style="@style/NestLabel"
+                    android:layout_width="wrap_content" android:layout_height="wrap_content"
+                    android:layout_marginTop="2dp" android:textSize="9.5sp" />
+            </LinearLayout>
+
+            <LinearLayout
+                android:layout_width="0dp"
+                android:layout_height="wrap_content"
+                android:layout_weight="1"
+                android:layout_marginStart="8dp"
+                android:orientation="vertical"
+                android:background="@drawable/bg_card_soft"
+                android:padding="12dp">
+
+                <TextView style="@style/NestLabel" android:layout_width="wrap_content"
+                    android:layout_height="wrap_content" android:text="@string/label_download" />
+                <TextView android:id="@+id/downValue" style="@style/NestValue"
+                    android:layout_width="wrap_content" android:layout_height="wrap_content"
+                    android:layout_marginTop="4dp" android:text="—" />
+                <TextView android:id="@+id/downSub" style="@style/NestLabel"
+                    android:layout_width="wrap_content" android:layout_height="wrap_content"
+                    android:layout_marginTop="2dp" android:textSize="9.5sp" />
+            </LinearLayout>
+        </LinearLayout>
+
+        <LinearLayout
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:orientation="horizontal"
+            android:layout_marginBottom="10dp">
+
+            <LinearLayout
+                android:layout_width="0dp"
+                android:layout_height="wrap_content"
+                android:layout_weight="1"
+                android:orientation="vertical"
+                android:background="@drawable/bg_card_soft"
+                android:padding="12dp">
+
+                <TextView style="@style/NestLabel" android:layout_width="wrap_content"
+                    android:layout_height="wrap_content" android:text="@string/label_upload" />
+                <TextView android:id="@+id/upValue" style="@style/NestValue"
+                    android:layout_width="wrap_content" android:layout_height="wrap_content"
+                    android:layout_marginTop="4dp" android:text="—" />
+                <TextView android:id="@+id/upSub" style="@style/NestLabel"
+                    android:layout_width="wrap_content" android:layout_height="wrap_content"
+                    android:layout_marginTop="2dp" android:textSize="9.5sp" />
+            </LinearLayout>
+
+            <LinearLayout
+                android:layout_width="0dp"
+                android:layout_height="wrap_content"
+                android:layout_weight="1"
+                android:layout_marginStart="8dp"
+                android:orientation="vertical"
+                android:background="@drawable/bg_card_soft"
+                android:padding="12dp">
+
+                <TextView style="@style/NestLabel" android:layout_width="wrap_content"
+                    android:layout_height="wrap_content" android:text="@string/label_ip" />
+                <TextView android:id="@+id/ipValue" style="@style/NestValue"
+                    android:layout_width="wrap_content" android:layout_height="wrap_content"
+                    android:layout_marginTop="4dp" android:textSize="17sp" android:text="—" />
+                <TextView android:id="@+id/ipSub" style="@style/NestLabel"
+                    android:layout_width="wrap_content" android:layout_height="wrap_content"
+                    android:layout_marginTop="2dp" android:textSize="9.5sp" />
+            </LinearLayout>
+        </LinearLayout>
+
+        <LinearLayout
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:orientation="vertical"
+            android:background="@drawable/bg_card"
+            android:padding="14dp"
+            android:layout_marginBottom="10dp">
+
+            <LinearLayout
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:orientation="horizontal"
+                android:gravity="center_vertical">
+
+                <TextView style="@style/NestLabel" android:layout_width="0dp"
+                    android:layout_height="wrap_content" android:layout_weight="1"
+                    android:text="@string/section_traffic" />
+
+                <TextView
+                    android:id="@+id/liveBadge"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:background="@drawable/bg_badge_live"
+                    android:paddingLeft="8dp" android:paddingRight="8dp"
+                    android:paddingTop="3dp" android:paddingBottom="3dp"
+                    android:text="@string/last_60s"
+                    android:textColor="@color/mint"
+                    android:textSize="9sp" />
+            </LinearLayout>
+
+            <com.nestofnet.mobile.ui.TrafficGraphView
+                android:id="@+id/graph"
+                android:layout_width="match_parent"
+                android:layout_height="152dp"
+                android:layout_marginTop="10dp" />
+        </LinearLayout>
+
+        <LinearLayout
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:orientation="vertical"
+            android:background="@drawable/bg_card"
+            android:padding="14dp"
+            android:layout_marginBottom="10dp">
+
+            <TextView style="@style/NestLabel" android:layout_width="wrap_content"
+                android:layout_height="wrap_content" android:text="@string/section_connection" />
+
+            <LinearLayout style="@style/DetailRow">
+                <TextView style="@style/DetailKey" android:text="@string/detail_mode" />
+                <TextView android:id="@+id/detailMode" style="@style/DetailValue" />
+            </LinearLayout>
+
+            <LinearLayout style="@style/DetailRow">
+                <TextView style="@style/DetailKey" android:text="@string/detail_endpoint" />
+                <TextView android:id="@+id/detailEndpoint" style="@style/DetailValue" />
+            </LinearLayout>
+
+            <LinearLayout style="@style/DetailRow">
+                <TextView style="@style/DetailKey" android:text="@string/detail_tun" />
+                <TextView android:id="@+id/detailTun" style="@style/DetailValue" />
+            </LinearLayout>
+
+            <LinearLayout style="@style/DetailRow">
+                <TextView style="@style/DetailKey" android:text="@string/detail_dns" />
+                <TextView android:id="@+id/detailDns" style="@style/DetailValue" />
+            </LinearLayout>
+
+            <LinearLayout style="@style/DetailRow">
+                <TextView style="@style/DetailKey" android:text="@string/detail_uptime" />
+                <TextView android:id="@+id/detailUptime" style="@style/DetailValue" />
+            </LinearLayout>
+
+            <LinearLayout style="@style/DetailRow">
+                <TextView style="@style/DetailKey" android:text="@string/detail_provider" />
+                <TextView android:id="@+id/detailProvider" style="@style/DetailValue" />
+            </LinearLayout>
+
+            <LinearLayout style="@style/DetailRow">
+                <TextView style="@style/DetailKey" android:text="@string/detail_today" />
+                <TextView android:id="@+id/detailToday" style="@style/DetailValue" />
+            </LinearLayout>
+        </LinearLayout>
+
+        <LinearLayout
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:orientation="vertical"
+            android:background="@drawable/bg_card"
+            android:padding="14dp"
+            android:layout_marginBottom="10dp">
+
+            <LinearLayout
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:orientation="horizontal"
+                android:gravity="center_vertical">
+
+                <TextView style="@style/NestLabel" android:layout_width="0dp"
+                    android:layout_height="wrap_content" android:layout_weight="1"
+                    android:text="@string/section_scope" />
+
+                <TextView
+                    android:id="@+id/scopeEdit"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:text="@string/scope_edit"
+                    android:textColor="@color/mint"
+                    android:textSize="11sp"
+                    android:padding="4dp" />
+            </LinearLayout>
+
+            <HorizontalScrollView
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="6dp"
+                android:scrollbars="none">
+
+                <LinearLayout
+                    android:id="@+id/scopeChips"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:orientation="horizontal" />
+            </HorizontalScrollView>
+        </LinearLayout>
+
+        <LinearLayout
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:orientation="vertical"
+            android:background="@drawable/bg_card"
+            android:padding="14dp"
+            android:layout_marginBottom="10dp">
+
+            <TextView style="@style/NestLabel" android:layout_width="wrap_content"
+                android:layout_height="wrap_content" android:text="@string/section_host" />
+
+            <LinearLayout style="@style/DetailRow">
+                <TextView style="@style/DetailKey" android:text="@string/host_service" />
+                <TextView android:id="@+id/hostService" style="@style/DetailValue" />
+            </LinearLayout>
+
+            <LinearLayout style="@style/DetailRow">
+                <TextView style="@style/DetailKey" android:text="@string/host_engine" />
+                <TextView android:id="@+id/hostEngine" style="@style/DetailValue" />
+            </LinearLayout>
+
+            <LinearLayout style="@style/DetailRow">
+                <TextView style="@style/DetailKey" android:text="@string/host_kill_switch" />
+                <TextView android:id="@+id/hostKillSwitch" style="@style/DetailValue" />
+            </LinearLayout>
+        </LinearLayout>
+
+        <LinearLayout
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:orientation="vertical"
+            android:background="@drawable/bg_card"
+            android:padding="14dp"
+            android:layout_marginBottom="10dp">
+
+            <TextView style="@style/NestLabel" android:layout_width="wrap_content"
+                android:layout_height="wrap_content" android:text="@string/section_events" />
+
+            <LinearLayout
+                android:id="@+id/eventList"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:orientation="vertical"
+                android:layout_marginTop="4dp" />
+        </LinearLayout>
+    </LinearLayout>
+</ScrollView>

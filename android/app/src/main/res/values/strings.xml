@@ -1,0 +1,177 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">NestOfNET</string>
+    <string name="app_subtitle">mobil istemci</string>
+    <string name="demo_badge">DEMO</string>
+
+    <string name="nav_dashboard">Genel Bakış</string>
+    <string name="nav_scope">Kapsam</string>
+    <string name="nav_profiles">Profiller</string>
+    <string name="nav_logs">Günlük</string>
+    <string name="nav_settings">Ayarlar</string>
+
+    <string name="state_connected">BAĞLI</string>
+    <string name="state_degraded">SORUN VAR</string>
+    <string name="state_connecting">BAĞLANIYOR</string>
+    <string name="state_disconnected">KAPALI</string>
+    <string name="state_not_installed">KURULU DEĞİL</string>
+    <string name="state_offline">BAĞLANTI YOK</string>
+
+    <string name="tunnel_healthy">Tünel sağlıklı</string>
+    <string name="tunnel_problem">Tünelde sorun var</string>
+    <string name="tunnel_closed">Tünel kapalı</string>
+    <string name="ip_hidden">IP gizli</string>
+    <string name="ip_visible">IP gizlenmiyor</string>
+    <string name="over_warp">WARP üzerinden</string>
+    <string name="over_dpi">DPI üzerinden</string>
+    <string name="not_measured">ölçülmedi</string>
+    <string name="hero_browser_fallback">tarayıcı</string>
+    <string name="hero_extra">%1$d özel</string>
+    <string name="hero_custom_none">özel uygulamalar</string>
+    <string name="auto_suffix"> · otomatik</string>
+    <string name="scope_process_chip">%1$d süreç</string>
+    <string name="scope_custom_chip">+ %1$d özel</string>
+    <string name="log_source">%1$d satır · %2$s</string>
+
+    <string name="btn_connect">Bağlan</string>
+    <string name="btn_disconnect">Bağlantıyı Kes</string>
+    <string name="btn_install_connect">Kur ve Bağlan</string>
+    <string name="btn_repair">Onar</string>
+    <string name="btn_reconnect">Yeniden</string>
+    <string name="btn_working">Çalışıyor…</string>
+    <string name="btn_save">Kaydet</string>
+    <string name="btn_cancel">Vazgeç</string>
+    <string name="btn_delete">Sil</string>
+    <string name="btn_test">Bağlantıyı sına</string>
+
+    <string name="label_latency">GECİKME</string>
+    <string name="label_download">İNDİRME</string>
+    <string name="label_upload">YÜKLEME</string>
+    <string name="label_ip">ÇIKIŞ IP</string>
+    <string name="session">Oturum</string>
+    <string name="today">Bugün</string>
+
+    <string name="section_traffic">CANLI TRAFİK</string>
+    <string name="section_status">BAĞLANTI DURUMU</string>
+    <string name="last_60s">son 60 sn</string>
+    <string name="now">şimdi</string>
+    <string name="section_connection">BAĞLANTI</string>
+    <string name="detail_mode">Mod</string>
+    <string name="detail_endpoint">Uç</string>
+    <string name="detail_tun">TUN</string>
+    <string name="detail_dns">DNS</string>
+    <string name="detail_uptime">Süre</string>
+    <string name="detail_provider">Sağlayıcı</string>
+    <string name="detail_today">Bugün</string>
+    <string name="section_scope">KAPSAM</string>
+    <string name="scope_edit">Düzenle</string>
+    <string name="scope_empty">Kapsam boş</string>
+    <string name="section_events">SON OLAYLAR</string>
+    <string name="section_host">PC DURUMU</string>
+    <string name="host_service">Windows servisi</string>
+    <string name="host_engine">Motor</string>
+    <string name="host_kill_switch">Koruyucu</string>
+    <string name="host_running">çalışıyor</string>
+    <string name="host_stopped">durdu</string>
+    <string name="host_installed">kurulu</string>
+    <string name="host_not_installed">kurulu değil</string>
+    <string name="host_armed">etkin · %1$d kural</string>
+    <string name="host_disarmed">hazır</string>
+
+    <string name="mode_title">TÜNEL MODU</string>
+    <string name="mode_auto">Otomatik</string>
+    <string name="mode_warp">WARP</string>
+    <string name="mode_dpi">DPI</string>
+    <string name="mode_desc_auto">WARP çalışıyorsa IP gizlenir; engelliyse TLS parçalama motoru devreye girer.</string>
+    <string name="mode_desc_warp">Cloudflare WARP tüneli · IP gizlenir · UDP dahil</string>
+    <string name="mode_desc_dpi">TLS parçalama · IP gizlenmez · Discord ve tarayıcı için SNI filtresini aşar</string>
+
+    <string name="scope_all_title">Tüm uygulamalar</string>
+    <string name="scope_all_desc">Açıkken seçili uygulamalar yerine tüm PC trafiği tünele alınır.</string>
+    <string name="scope_profiles_title">KAPSAM PROFİLLERİ</string>
+    <string name="scope_processes">%1$d süreç</string>
+    <string name="scope_domains">%1$d alan adı</string>
+    <string name="scope_note">Özel uygulamalar PC\'deki NestOfNET arayüzünden eklenir; buradan açıp kapatabilirsin.</string>
+
+    <string name="profiles_ssid">AĞ</string>
+    <string name="profiles_active">AKTİF</string>
+    <string name="profiles_new">Mevcut kapsamı profil yap</string>
+    <string name="profiles_note">Profil değişince PC\'deki tünel yeni kapsamla yeniden başlar; bağlantı kesilmez.</string>
+    <string name="profiles_dialog_title">Profil adı</string>
+    <string name="profiles_dialog_hint">Örn. Ev, Ofis</string>
+    <string name="profiles_auto">SSID: %1$s</string>
+    <string name="profiles_window">%1$s – %2$s</string>
+    <string name="profiles_delete_title">Profil silinsin mi?</string>
+    <string name="profiles_delete_desc">%1$s kalıcı olarak silinecek.</string>
+    <string name="profiles_empty">Henüz profil yok.</string>
+
+    <string name="log_tab_engine">Motor</string>
+    <string name="log_tab_tunnel">Tünel</string>
+    <string name="log_tab_frag">Parçalayıcı</string>
+    <string name="log_tab_guard">Koruyucu</string>
+    <string name="log_search_hint">Ara…</string>
+    <string name="log_copy">Kopyala</string>
+    <string name="log_copied">Günlük panoya alındı</string>
+    <string name="log_empty">Bu günlük henüz boş. Tünel açıldığında satırlar burada akar.</string>
+    <string name="log_lines">%1$d satır</string>
+    <string name="log_offline">günlük için PC bağlantısı gerekli</string>
+
+    <string name="settings_connection">BAĞLANTI</string>
+    <string name="settings_host">PC adresi</string>
+    <string name="settings_host_hint">192.168.1.20 veya 127.0.0.1</string>
+    <string name="settings_port">Port</string>
+    <string name="settings_token">Erişim jetonu</string>
+    <string name="settings_token_hint">control.token içeriği</string>
+    <string name="settings_saved">Bağlantı ayarları kaydedildi</string>
+    <string name="settings_test_ok">PC yanıt veriyor</string>
+    <string name="settings_test_fail">PC\'ye ulaşılamadı</string>
+    <string name="settings_hint_usb">USB: telefonda hata ayıklama açıkken PC\'de \'adb reverse tcp:9098 tcp:9098\' çalıştır ve adres olarak 127.0.0.1 kullan.</string>
+    <string name="settings_hint_lan">Wi-Fi: PC\'de NestOfNET → Ayarlar → Telefon bölümünden LAN erişimini aç; telefona PC\'nin yerel IP adresini yaz. Jeton aynı bölümde görünür.</string>
+    <string name="settings_view">GÖRÜNÜM</string>
+    <string name="settings_language">Dil</string>
+    <string name="settings_refresh">Yenileme aralığı</string>
+    <string name="settings_refresh_value">%1$d sn</string>
+    <string name="settings_demo">DEMO MODU</string>
+    <string name="settings_demo_desc">PC olmadan örnek verilerle arayüzü dener; gerçek tünel açılmaz.</string>
+    <string name="settings_about">HAKKINDA</string>
+    <string name="settings_version">Sürüm</string>
+    <string name="settings_engine">Windows motoru</string>
+    <string name="settings_license">Lisans</string>
+    <string name="settings_server">Sunucu</string>
+    <string name="settings_unknown">bilinmiyor</string>
+
+    <string name="banner_no_server_title">PC bağlantısı yapılmadı</string>
+    <string name="banner_no_server_desc">NestOfNET Windows motorunun adresini ve jetonunu ayarlardan gir.</string>
+    <string name="banner_error_title">PC\'ye ulaşılamıyor</string>
+    <string name="banner_error_desc">%1$s</string>
+    <string name="banner_go_settings">Ayarlar</string>
+
+    <string name="toast_connected">Bağlandı</string>
+    <string name="toast_disconnected">Bağlantı kesildi</string>
+    <string name="toast_command_failed">Komut uygulanamadı</string>
+    <string name="toast_scope_updated">Kapsam güncellendi</string>
+    <string name="toast_profile_switched">Profil değişti</string>
+    <string name="toast_profile_saved">Profil kaydedildi</string>
+    <string name="toast_profile_deleted">Profil silindi</string>
+    <string name="toast_offline">Önce PC bağlantısını kur</string>
+    <string name="toast_unauthorized">Jeton geçersiz; ayarları denetle</string>
+    <string name="toast_error">%1$s</string>
+
+    <string name="error_unauthorized">Jeton geçersiz. PC\'deki control.token değerini kopyala.</string>
+    <string name="error_connect">PC\'ye ulaşılamadı. Adres, port, güvenlik duvarı ve jetonu denetle.</string>
+    <string name="error_generic">Beklenmeyen hata: %1$s</string>
+    <string name="error_invalid_json">PC geçersiz yanıt verdi.</string>
+
+    <string name="refresh">Yenile</string>
+    <string name="close">Kapat</string>
+    <string name="open_settings">Ayarları aç</string>
+    <string name="copy">Kopyala</string>
+    <string name="connected_to">%1$s · %2$s</string>
+
+    <string-array name="refresh_intervals">
+        <item>1 sn</item>
+        <item>2 sn</item>
+        <item>5 sn</item>
+        <item>10 sn</item>
+    </string-array>
+</resources>

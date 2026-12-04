@@ -120,6 +120,20 @@ dist\NestOfNET.Engine.exe --leak-status --json
   `HH:mm` start/end window.
 - Switching profiles restarts the tunnel with the new scope.
 
+## Android app
+
+`android/` contains the NestOfNET mobile client: the same dashboard, scope, profiles, logs
+and settings on the phone, driving the Windows tunnel over the local control API. It is not
+a standalone Android VPN.
+
+```powershell
+powershell -ExecutionPolicy Bypass -File android\build.ps1 -Release
+```
+
+APK: `dist\android\NestOfNET-Mobile-1.0.0.apk`. On the PC enable **Settings → Phone → LAN
+access**, copy the address and token, then enter them in the phone's Settings. USB mode uses
+`adb reverse tcp:9098 tcp:9098` with `127.0.0.1`. See [android/README.md](android/README.md).
+
 ## Known limits
 
 - **No code signing** in this release. Smart App Control / SmartScreen may warn about an
@@ -130,8 +144,9 @@ dist\NestOfNET.Engine.exe --leak-status --json
 - **.NET Framework 4.8** is retained; a .NET 10 migration is a separate version decision.
 - **Kill switch is application-level.** System DNS blocking needs a WFP-based DNS lock
   (v2.1). In `allApps` mode only known paths are protected rather than every process.
-- **No Android**; this release is Windows-focused.
-- DPI does not hide the IP.
+- **No standalone Android tunnel.** The Android app in `android/` is a mobile client for
+  the Windows tunnel (dashboard, scope, profiles, logs, settings). It does not carry the
+  phone's own traffic; a VpnService-based tunnel is a separate release decision.
 - Two automatic-route TUNs cannot run at once; NestOfNET takes over.
 
 ## Development
@@ -140,6 +155,8 @@ dist\NestOfNET.Engine.exe --leak-status --json
 powershell -ExecutionPolicy Bypass -File build.ps1 -Smoke
 powershell -ExecutionPolicy Bypass -File test\run-all.ps1
 powershell -ExecutionPolicy Bypass -File test\perf.ps1
+powershell -ExecutionPolicy Bypass -File android\build.ps1 -Release
+powershell -ExecutionPolicy Bypass -File test\android-matrix.ps1
 ```
 
 - `engine/src` — NestCore (C# 5, .NET Framework 4.8)

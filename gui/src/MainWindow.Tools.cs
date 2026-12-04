@@ -451,19 +451,28 @@ namespace NestOfNET
             else ShowToast("Otomatik geçiş kaydedilemedi", false);
         }
 
-        private async void SaveEngineToggle(bool autoConnect, bool autoFallback, bool killSwitch)
+        private void SaveEngineToggle(bool autoConnect, bool autoFallback, bool killSwitch)
+        {
+            SaveEngineToggle(autoConnect, autoFallback, killSwitch, _settings.LanAccess);
+        }
+
+        private async void SaveEngineToggle(bool autoConnect, bool autoFallback, bool killSwitch, bool lanAccess)
         {
             if (_suppress) return;
             _settings.AutoConnect = autoConnect;
             _settings.AutoFallback = autoFallback;
             _settings.KillSwitch = killSwitch;
+            _settings.LanAccess = lanAccess;
             _settings.Save();
             if (_engine == null || !_engine.HostOnline) return;
             var extra = new JsonObject();
             extra["autoConnect"] = autoConnect;
             extra["autoFallback"] = autoFallback;
             extra["killSwitch"] = killSwitch;
+            extra["lanAccess"] = lanAccess;
             await Task.Run(delegate { return _engine.Command("set-settings", extra); });
+            if (lanAccess) Toast("Mobil erişim", "LAN dinleyicisi yeniden başlatıldı.");
+            else Toast("Mobil erişim", "LAN erişimi kapatıldı.");
         }
 
         private void SetLogTab(string name)
@@ -594,9 +603,30 @@ namespace NestOfNET
             return LineMutedBrush;
         }
 
-        private void CopyLogs()
+        private static string ReadControlToken()
         {
             try
+            {
+                if (!File.Exists(GuiPaths.TokenPath)) return "";
+                return File.ReadAllText(GuiPaths.TokenPath).Trim();
+            }
+            catch { return ""; }
+        }
+
+        private void CopyLanToken()
+        {
+            string token = ReadControlToken();
+            if (token.Length == 0) { Toast("Jeton yok", "Motor çalışınca jeton oluşturulur."); return; }
+            try
+            {
+                Clipboard.SetText(token);
+                Toast("Jeton kopyalandı", "Mobil istemcinin erişim jetonu alanına yapıştır.");
+            }
+            catch { ToastError("Panoya kopyalanamadı"); }
+        }
+
+        private void CopyLogs()
+        {            try
             {
                 string text = new TextRange(_logText.Document.ContentStart, _logText.Document.ContentEnd).Text;
                 if (!string.IsNullOrEmpty(text)) Clipboard.SetText(text);

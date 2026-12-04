@@ -1,0 +1,227 @@
+<?xml version="1.0" encoding="utf-8"?>
+<ScrollView xmlns:android="http://schemas.android.com/apk/res/android"
+    android:layout_width="match_parent"
+    android:layout_height="match_parent"
+    android:fillViewport="true"
+    android:scrollbars="none"
+    android:clipToPadding="false"
+    android:visibility="gone">
+
+    <LinearLayout
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:orientation="vertical"
+        android:paddingLeft="@dimen/page_pad"
+        android:paddingRight="@dimen/page_pad"
+        android:paddingTop="4dp"
+        android:paddingBottom="24dp">
+
+        <LinearLayout
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:orientation="vertical"
+            android:background="@drawable/bg_card"
+            android:padding="14dp"
+            android:layout_marginBottom="10dp">
+
+            <TextView style="@style/NestLabel" android:layout_width="wrap_content"
+                android:layout_height="wrap_content" android:text="@string/settings_connection" />
+
+            <TextView style="@style/NestBody" android:layout_width="wrap_content"
+                android:layout_height="wrap_content" android:layout_marginTop="8dp"
+                android:text="@string/settings_host" />
+
+            <EditText
+                android:id="@+id/editHost"
+                style="@style/NestInput"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="4dp"
+                android:hint="@string/settings_host_hint"
+                android:inputType="textUri"
+                android:singleLine="true" />
+
+            <TextView style="@style/NestBody" android:layout_width="wrap_content"
+                android:layout_height="wrap_content" android:layout_marginTop="8dp"
+                android:text="@string/settings_port" />
+
+            <EditText
+                android:id="@+id/editPort"
+                style="@style/NestInput"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="4dp"
+                android:inputType="number"
+                android:maxLength="5"
+                android:singleLine="true" />
+
+            <TextView style="@style/NestBody" android:layout_width="wrap_content"
+                android:layout_height="wrap_content" android:layout_marginTop="8dp"
+                android:text="@string/settings_token" />
+
+            <EditText
+                android:id="@+id/editToken"
+                style="@style/NestInput"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="4dp"
+                android:fontFamily="monospace"
+                android:hint="@string/settings_token_hint"
+                android:inputType="textPassword"
+                android:singleLine="true" />
+
+            <LinearLayout
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:orientation="horizontal"
+                android:layout_marginTop="10dp">
+
+                <Button
+                    android:id="@+id/btnTest"
+                    style="@style/NestButtonGhost"
+                    android:layout_width="0dp"
+                    android:layout_height="wrap_content"
+                    android:layout_weight="1"
+                    android:text="@string/btn_test" />
+
+                <Button
+                    android:id="@+id/btnSaveConnection"
+                    style="@style/NestButton"
+                    android:layout_width="0dp"
+                    android:layout_height="wrap_content"
+                    android:layout_weight="1"
+                    android:layout_marginStart="8dp"
+                    android:text="@string/btn_save" />
+            </LinearLayout>
+
+            <TextView
+                android:id="@+id/connectionHint"
+                style="@style/NestBody"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="10dp"
+                android:textSize="11sp" />
+        </LinearLayout>
+
+        <LinearLayout
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:orientation="vertical"
+            android:background="@drawable/bg_card"
+            android:padding="14dp"
+            android:layout_marginBottom="10dp">
+
+            <TextView style="@style/NestLabel" android:layout_width="wrap_content"
+                android:layout_height="wrap_content" android:text="@string/settings_view" />
+
+            <TextView style="@style/NestBody" android:layout_width="wrap_content"
+                android:layout_height="wrap_content" android:layout_marginTop="8dp"
+                android:text="@string/settings_language" />
+
+            <LinearLayout
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:orientation="horizontal"
+                android:background="@drawable/bg_segment"
+                android:padding="4dp"
+                android:layout_marginTop="6dp">
+
+                <TextView
+                    android:id="@+id/langTr"
+                    style="@style/SegItem"
+                    android:text="Türkçe" />
+
+                <TextView
+                    android:id="@+id/langEn"
+                    style="@style/SegItem"
+                    android:text="English" />
+            </LinearLayout>
+
+            <TextView style="@style/NestBody" android:layout_width="wrap_content"
+                android:layout_height="wrap_content" android:layout_marginTop="10dp"
+                android:text="@string/settings_refresh" />
+
+            <Spinner
+                android:id="@+id/spinnerInterval"
+                android:layout_width="match_parent"
+                android:layout_height="46dp"
+                android:layout_marginTop="4dp"
+                android:background="@drawable/bg_input"
+                android:paddingLeft="10dp"
+                android:paddingRight="10dp" />
+        </LinearLayout>
+
+        <LinearLayout
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:orientation="horizontal"
+            android:gravity="center_vertical"
+            android:background="@drawable/bg_card"
+            android:padding="14dp"
+            android:layout_marginBottom="10dp">
+
+            <LinearLayout
+                android:layout_width="0dp"
+                android:layout_height="wrap_content"
+                android:layout_weight="1"
+                android:orientation="vertical">
+
+                <TextView
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:text="@string/settings_demo"
+                    android:textColor="@color/text"
+                    android:textSize="13sp"
+                    android:fontFamily="sans-serif-medium" />
+
+                <TextView
+                    style="@style/NestBody"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="3dp"
+                    android:text="@string/settings_demo_desc" />
+            </LinearLayout>
+
+            <Switch
+                android:id="@+id/switchDemo"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:layout_marginStart="10dp"
+                android:thumbTint="@color/switch_thumb"
+                android:trackTint="@color/switch_track" />
+        </LinearLayout>
+
+        <LinearLayout
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:orientation="vertical"
+            android:background="@drawable/bg_card"
+            android:padding="14dp"
+            android:layout_marginBottom="10dp">
+
+            <TextView style="@style/NestLabel" android:layout_width="wrap_content"
+                android:layout_height="wrap_content" android:text="@string/settings_about" />
+
+            <LinearLayout style="@style/DetailRow">
+                <TextView style="@style/DetailKey" android:text="@string/settings_version" />
+                <TextView android:id="@+id/settingsVersion" style="@style/DetailValue" />
+            </LinearLayout>
+
+            <LinearLayout style="@style/DetailRow">
+                <TextView style="@style/DetailKey" android:text="@string/settings_engine" />
+                <TextView android:id="@+id/settingsEngine" style="@style/DetailValue" />
+            </LinearLayout>
+
+            <LinearLayout style="@style/DetailRow">
+                <TextView style="@style/DetailKey" android:text="@string/settings_server" />
+                <TextView android:id="@+id/settingsServer" style="@style/DetailValue" />
+            </LinearLayout>
+
+            <LinearLayout style="@style/DetailRow">
+                <TextView style="@style/DetailKey" android:text="@string/settings_license" />
+                <TextView android:id="@+id/settingsLicense" style="@style/DetailValue"
+                    android:text="MIT" />
+            </LinearLayout>
+        </LinearLayout>
+    </LinearLayout>
+</ScrollView>

@@ -828,7 +828,7 @@ namespace NestOfNET.Engine
                 Console.Error.WriteLine("Motor yönetici hakkı gerektirir.");
                 return 3;
             }
-            return Supervisor.Instance.RunHost(options.Boot);
+            return Supervisor.Instance.RunHost(options.Boot, options.Lan);
         }
 
         public static int Frag(CliOptions options)

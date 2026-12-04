@@ -141,6 +141,7 @@ namespace NestOfNET
         public bool AutoConnect = true;
         public bool AutoFallback = true;
         public bool KillSwitch = true;
+        public bool LanAccess;
         public double Width = 1280;
         public double Height = 820;
         public bool Maximized;
@@ -157,6 +158,7 @@ namespace NestOfNET
             settings.AutoConnect = json.GetBool("autoConnect", true);
             settings.AutoFallback = json.GetBool("autoFallback", true);
             settings.KillSwitch = json.GetBool("killSwitch", true);
+            settings.LanAccess = json.GetBool("lanAccess", false);
             settings.Width = json.GetInt("width", 1280);
             settings.Height = json.GetInt("height", 820);
             settings.Maximized = json.GetBool("maximized", false);
@@ -177,6 +179,7 @@ namespace NestOfNET
                 json["autoConnect"] = AutoConnect;
                 json["autoFallback"] = AutoFallback;
                 json["killSwitch"] = KillSwitch;
+                json["lanAccess"] = LanAccess;
                 json["width"] = (int)Width;
                 json["height"] = (int)Height;
                 json["maximized"] = Maximized;

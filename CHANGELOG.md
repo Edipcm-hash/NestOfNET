@@ -1,5 +1,26 @@
 # Değişiklik günlüğü
 
+## v2.3 — Android mobil istemci + LAN erişimi
+
+- **NestOfNET Mobile (Android)**: `android/` altında yeni uygulama. Windows motorunun
+  dashboard, kapsam, profiller, günlükler ve ayarlar sayfalarını telefona taşır; bağlan/kes,
+  onar/yeniden, mod seçimi, kapsam anahtarları, profil değiştirme/kaydetme/silme ve günlük
+  arama/kopyalama desteklenir. TR/EN, demo modu ve 60 saniyelik canlı trafik grafiği var.
+- **Motor LAN erişimi**: `--host --lan`, `engine.json` içinde `lanAccess`, Ayarlar → Telefon
+  kartı (anahtar, adres, jeton kopyalama). Dinleyici, motor durmadan loopback ↔ LAN arasında
+  yeniden yüklenir; LAN açıkken yalnız özel ağ profili için güvenlik duvarı kuralı eklenir.
+  Jeton her motor başlangıcında yenilenir ve LAN isteklerinde zorunludur.
+- **Kontrol API**: `/v1/status` içinde `engine.lanAccess`, `host.lanAccess`, `host.lanAddress`.
+- **Test**: Android 26 birim testi (biçim, Snapshot/Scope/Profiles ayrıştırma, URL, demo
+  motoru), 8 enstrumantasyon testi (beş sayfa, dil, döndürme, sahte motorla gerçek HTTP,
+  `connect`/`disconnect`/`set-scope`, 401). `test/android-matrix.ps1` API 24/30/34/35/36
+  telefon + API 35 tablet AVD'lerinde **8/8** geçti; matris raporu `docs/android/matrix.md`.
+- **Fiziksel cihaz**: `android/PHYSICAL-TEST.md` adım listesi ve cihaz tablosu.
+- **Dağıtım**: `android/build.ps1` Gradle wrapper ile debug/sürüm APK üretir;
+  `dist/android/NestOfNET-Mobile-1.0.0.apk` ve `-debug.apk`.
+- Bilinen sınır: Android uygulaması PC'deki tüneli yönetir; telefonun kendi trafiğini
+  tünellemez (VpnService tabanlı bağımsız tünel sonraki sürüm kararı).
+
 ## v2.2 — veri düzlemi ve UI sıcak yolu
 
 - **Cable Engine / süreç sahipliği**: TCP/UDP owner tablosu `Dictionary<long,int>` ile

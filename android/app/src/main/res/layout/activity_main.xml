@@ -1,0 +1,61 @@
+<?xml version="1.0" encoding="utf-8"?>
+<FrameLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    android:id="@+id/root"
+    android:layout_width="match_parent"
+    android:layout_height="match_parent"
+    android:background="@drawable/bg_app">
+
+    <LinearLayout
+        android:id="@+id/shell"
+        android:layout_width="match_parent"
+        android:layout_height="match_parent"
+        android:orientation="vertical">
+
+        <include layout="@layout/header" />
+
+        <FrameLayout
+            android:id="@+id/pages"
+            android:layout_width="match_parent"
+            android:layout_height="0dp"
+            android:layout_weight="1">
+
+            <include
+                android:id="@+id/page_dashboard"
+                layout="@layout/page_dashboard" />
+
+            <include
+                android:id="@+id/page_scope"
+                layout="@layout/page_scope" />
+
+            <include
+                android:id="@+id/page_profiles"
+                layout="@layout/page_profiles" />
+
+            <include
+                android:id="@+id/page_logs"
+                layout="@layout/page_logs" />
+
+            <include
+                android:id="@+id/page_settings"
+                layout="@layout/page_settings" />
+        </FrameLayout>
+
+        <include layout="@layout/bottom_nav" />
+    </LinearLayout>
+
+    <TextView
+        android:id="@+id/toast"
+        android:layout_width="wrap_content"
+        android:layout_height="wrap_content"
+        android:layout_gravity="bottom|center_horizontal"
+        android:layout_marginBottom="86dp"
+        android:background="@drawable/bg_pill"
+        android:paddingLeft="16dp"
+        android:paddingRight="16dp"
+        android:paddingTop="10dp"
+        android:paddingBottom="10dp"
+        android:textColor="@color/text"
+        android:textSize="12.5sp"
+        android:elevation="8dp"
+        android:visibility="gone" />
+</FrameLayout>

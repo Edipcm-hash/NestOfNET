@@ -81,6 +81,9 @@ namespace NestOfNET
         private Button _copyLogsButton, _clearLogsButton, _installShortcutButton, _openDataButton, _resetStatsButton, _diagnoseBundleButton, _checkUpdateButton;
         private ToggleButton _browserToggle, _discordToggle, _allAppsToggle, _logAutoScroll;
         private ToggleButton _autoConnectToggle, _autoFallbackToggle, _killSwitchToggle, _trayToggle, _notificationsToggle;
+        private ToggleButton _lanToggle;
+        private TextBlock _lanAddressText, _lanTokenText;
+        private Button _copyLanTokenButton;
         private TextBlock _killSwitchHint;
         private TextBlock _serviceStatusText;
         private TextBlock _detailHistory;
@@ -255,6 +258,10 @@ namespace NestOfNET
             _autoConnectToggle = F<ToggleButton>("AutoConnectToggle");
             _autoFallbackToggle = F<ToggleButton>("AutoFallbackToggle");
             _killSwitchToggle = F<ToggleButton>("KillSwitchToggle");
+            _lanToggle = F<ToggleButton>("LanToggle");
+            _lanAddressText = F<TextBlock>("LanAddressText");
+            _lanTokenText = F<TextBlock>("LanTokenText");
+            _copyLanTokenButton = F<Button>("CopyLanTokenButton");
             _killSwitchHint = F<TextBlock>("KillSwitchHint");
             _serviceStatusText = F<TextBlock>("ServiceStatusText");
             _detailHistory = F<TextBlock>("DetailHistory");
@@ -398,6 +405,9 @@ namespace NestOfNET
             _autoFallbackToggle.Unchecked += delegate { SaveEngineToggle(_settings.AutoConnect, false, _settings.KillSwitch); };
             _killSwitchToggle.Checked += delegate { SaveEngineToggle(_settings.AutoConnect, _settings.AutoFallback, true); };
             _killSwitchToggle.Unchecked += delegate { SaveEngineToggle(_settings.AutoConnect, _settings.AutoFallback, false); };
+            _lanToggle.Checked += delegate { SaveEngineToggle(_settings.AutoConnect, _settings.AutoFallback, _settings.KillSwitch, true); };
+            _lanToggle.Unchecked += delegate { SaveEngineToggle(_settings.AutoConnect, _settings.AutoFallback, _settings.KillSwitch, false); };
+            _copyLanTokenButton.Click += delegate { CopyLanToken(); };
             _trayToggle.Checked += delegate { _settings.TrayEnabled = true; _settings.Save(); CreateTray(); };
             _trayToggle.Unchecked += delegate { _settings.TrayEnabled = false; _settings.Save(); DestroyTray(); };
             _notificationsToggle.Checked += delegate { _settings.Notifications = true; _settings.Save(); if (_tray != null) _tray.Notifications = true; };
@@ -441,6 +451,7 @@ namespace NestOfNET
             _autoConnectToggle.IsChecked = _settings.AutoConnect;
             _autoFallbackToggle.IsChecked = _settings.AutoFallback;
             _killSwitchToggle.IsChecked = _settings.KillSwitch;
+            _lanToggle.IsChecked = _settings.LanAccess;
             _trayToggle.IsChecked = _settings.TrayEnabled;
             _notificationsToggle.IsChecked = _settings.Notifications;
             _dataPathText.Text = GuiPaths.DataDir;
@@ -868,9 +879,19 @@ namespace NestOfNET
                 SetChecked(_autoConnectToggle, snapshot.AutoConnect);
                 SetChecked(_autoFallbackToggle, snapshot.AutoFallback);
                 SetChecked(_killSwitchToggle, snapshot.KillSwitch);
+                SetChecked(_lanToggle, snapshot.LanAccess);
                 _settings.AutoConnect = snapshot.AutoConnect;
                 _settings.AutoFallback = snapshot.AutoFallback;
                 _settings.KillSwitch = snapshot.KillSwitch;
+                _settings.LanAccess = snapshot.LanAccess;
+                bool lanUp = snapshot.LanAccess && !string.IsNullOrEmpty(snapshot.LanAddress);
+                int lanPort = snapshot.Host.ControlPort > 0 ? snapshot.Host.ControlPort : 9098;
+                SetText(_lanAddressText, lanUp
+                    ? "http://" + snapshot.LanAddress + ":" + lanPort
+                    : "—");
+                string token = ReadControlToken();
+                SetText(_lanTokenText, token.Length == 0 ? "jeton: —" : "jeton: " + token);
+                _copyLanTokenButton.IsEnabled = token.Length > 0;
                 SetText(_killSwitchHint, snapshot.LeakArmed
                     ? "Koruma etkin · " + snapshot.LeakRules + " kural"
                     : "Tünel düşünce kapsam uygulamalarının trafiğini keser.");

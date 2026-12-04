@@ -39,6 +39,7 @@ namespace NestOfNET.Engine
         public bool ForceAccount;
         public bool List;
         public bool Yes;
+        public bool Lan;
         public string Mode = "";
         public string Endpoint = "";
         public string ScopeFile = "";
@@ -89,6 +90,7 @@ namespace NestOfNET.Engine
                     case "--force-account": options.ForceAccount = true; break;
                     case "--list": options.List = true; break;
                     case "--yes": options.Yes = true; break;
+                    case "--lan": options.Lan = true; break;
                     case "--mode": options.Mode = Next(args, ref i, arg); break;
                     case "--endpoint": options.Endpoint = Next(args, ref i, arg); break;
                     case "--scope": options.ScopeFile = Next(args, ref i, arg); break;
@@ -127,7 +129,7 @@ namespace NestOfNET.Engine
             var builder = new StringBuilder();
             builder.AppendLine("NestOfNET motoru " + AppInfo.Version);
             builder.AppendLine();
-            builder.AppendLine("  NestOfNET.Engine.exe --host [--boot]");
+            builder.AppendLine("  NestOfNET.Engine.exe --host [--boot] [--lan]");
             builder.AppendLine("  NestOfNET.Engine.exe --service | --install-service | --uninstall-service | --service-status");
             builder.AppendLine("  NestOfNET.Engine.exe --leak-arm | --leak-disarm | --leak-status");
             builder.AppendLine("  NestOfNET.Engine.exe --connect [--mode auto|warp|dpi] [--endpoint IP:PORT]");

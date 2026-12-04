@@ -71,6 +71,7 @@ namespace NestOfNET.Engine
         public bool AutoConnect = true;
         public bool AutoFallback = true;
         public bool KillSwitch = true;
+        public bool LanAccess;
         public bool Installed;
         public string LastMode = "";
         public long InstalledAt;
@@ -87,6 +88,7 @@ namespace NestOfNET.Engine
                 settings.AutoConnect = json.GetBool("autoConnect", true);
                 settings.AutoFallback = json.GetBool("autoFallback", true);
                 settings.KillSwitch = json.GetBool("killSwitch", true);
+                settings.LanAccess = json.GetBool("lanAccess", false);
                 settings.Installed = json.GetBool("installed", false);
                 settings.LastMode = json.GetString("lastMode", "");
                 settings.InstalledAt = json.GetLong("installedAt", 0);
@@ -103,6 +105,7 @@ namespace NestOfNET.Engine
             json["autoConnect"] = AutoConnect;
             json["autoFallback"] = AutoFallback;
             json["killSwitch"] = KillSwitch;
+            json["lanAccess"] = LanAccess;
             json["installed"] = Installed;
             json["lastMode"] = LastMode;
             json["installedAt"] = InstalledAt;

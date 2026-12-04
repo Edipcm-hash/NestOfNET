@@ -28,6 +28,9 @@ SCM
 
 NestOfNET.exe (WPF, user session)
       └─ HTTP control client, tray, render/smoke/selftest modes
+
+NestOfNET Mobile (Android, android/)
+      └─ HTTP control client over LAN/USB (X-Nest-Token header)
 ```
 
 NestCore never embeds a proxy core in-process; `cable.exe` is a child process so a crash
@@ -60,7 +63,7 @@ can be restarted without losing the UI or the service.
 | Kill switch | `<data>\leak-guard.json` |
 | Runtime state | `<data>\state.json`, `<data>\control.token` |
 | Logs | `host.log`, `tunnel.log`, `frag.log`, `guard.log`, `events.jsonl` |
-| Control API | `http://127.0.0.1:9098/v1/...` (loopback only, `X-Nest-Token`) |
+| Control API | `http://127.0.0.1:9098/v1/...` (loopback; LAN when enabled) (`X-Nest-Token`) |
 
 `state.json` is written atomically; `control.token` is regenerated on every host start and
 ACL-granted to Users so the unelevated GUI can read it.
@@ -149,4 +152,30 @@ cache/single-flight and `/v1/status` p95; `-Strict` turns the targets into exit 
 - No MASQUE; Cable Engine is WireGuard-only, DPI is the blocked-WARP fallback.
 - .NET Framework 4.8 retained; .NET 10 migration is a separate decision.
 - Application-level kill switch; no WFP kernel callout.
-- Windows only; Android is out of scope for v2.
+- Windows data plane. The Android client in `android/` manages the Windows tunnel over the
+  control API; an on-device Android tunnel (VpnService) is out of scope for v2.
+
+## 10. Android client
+
+`android/` is a Gradle project (Java 17, minSdk 24, targetSdk 36) with the same visual
+identity as the desktop app. It talks to the control API only; no tunnel code runs on the
+phone.
+
+- **Connection** — `Settings` stores host/port/token. LAN mode is opt-in on the PC
+  (`Settings → Phone`, `--host --lan`, `engine.json` `lanAccess`): the `HttpListener` is
+  rebuilt in place, a private-profile firewall rule for 9098/TCP is added, and every request
+  still needs the per-start token. USB mode is `adb reverse tcp:9098 tcp:9098` with
+  `127.0.0.1`.
+- **Screens** — dashboard, scope, profiles, logs, settings; polling is a single-thread
+  executor, 1/2/5/10 s interval, paused in the background.
+- **Writes** — `connect`, `disconnect`, `repair`, `reconnect`, `set-mode`, `set-scope`,
+  `set-profile`, `save-profile`, `delete-profile`. Scope edits post the whole document back,
+  so process/path/domain rules set on the PC are preserved.
+- **Demo mode** — a stateful fake engine (`data/DemoData`) drives every screen without a PC;
+  the instrumentation tests also run a real on-device HTTP mock to exercise parsing and
+  commands.
+- **Tests** — `app/src/test` (JVM) and `app/src/androidTest` (Espresso); `test/android-matrix.ps1`
+  runs them on API 24/30/34/35/36 phone and tablet AVDs and records scores plus screenshots.
+
+Android is still not a standalone VPN: an on-device tunnel would need a VpnService data plane
+(and its own TCP/IP + DPI work), which is a separate release decision.

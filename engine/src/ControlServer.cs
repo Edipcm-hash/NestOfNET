@@ -6,6 +6,11 @@ using System.Threading;
 
 namespace NestOfNET.Engine
 {
+    /// <summary>
+    /// Loopback control API, optionally exposed to the local network for the mobile client.
+    /// LAN mode still requires the per-start token; the listener can be reloaded in place when
+    /// the user toggles the setting, so the host keeps running.
+    /// </summary>
     internal sealed class ControlServer
     {
         private readonly Supervisor _supervisor;
@@ -14,38 +19,28 @@ namespace NestOfNET.Engine
         private Thread _thread;
         private volatile bool _running;
         private int _port;
+        private volatile bool _lanAccess;
+        private readonly object _reloadGate = new object();
+        private bool _reloadRequested;
+        private bool _reloadLan;
 
-        public int Port { get { return _port; } }
+        public string LastError = "";
 
-        public ControlServer(Supervisor supervisor, int preferredPort, string token)
+        public ControlServer(Supervisor supervisor, int preferredPort, string token, bool lanAccess)
         {
             _supervisor = supervisor;
             _port = preferredPort;
             _token = token;
+            _lanAccess = lanAccess;
         }
+
+        public int Port { get { return _port; } }
+        public bool LanAccess { get { return _lanAccess; } }
 
         public void Start()
         {
-            Exception last = null;
-            for (int attempt = 0; attempt < 10; attempt++)
-            {
-                int port = _port + attempt;
-                try
-                {
-                    var listener = new HttpListener();
-                    listener.Prefixes.Add("http://127.0.0.1:" + port + "/");
-                    listener.Start();
-                    _listener = listener;
-                    _port = port;
-                    last = null;
-                    break;
-                }
-                catch (Exception ex)
-                {
-                    last = ex;
-                }
-            }
-            if (_listener == null) throw new InvalidOperationException("Kontrol portu açılamadı: " + (last == null ? "" : last.Message));
+            if (!OpenListener(_port))
+                throw new InvalidOperationException("Kontrol portu açılamadı: " + (LastError == null ? "" : LastError));
 
             _running = true;
             _thread = new Thread(Loop);
@@ -54,11 +49,83 @@ namespace NestOfNET.Engine
             _thread.Start();
         }
 
+        /// <summary>
+        /// Rebuilds the listener after the LAN toggle changed. The caller has already written
+        /// its response; the loop thread picks the new prefix up on the next GetContext.
+        /// </summary>
+        public void Reload(bool lanAccess)
+        {
+            lock (_reloadGate)
+            {
+                _reloadRequested = true;
+                _reloadLan = lanAccess;
+            }
+            try { _listener.Stop(); } catch { }
+        }
+
         public void Stop()
         {
             _running = false;
             try { if (_listener != null) _listener.Stop(); } catch { }
             try { if (_listener != null) _listener.Close(); } catch { }
+        }
+
+        private bool OpenListener(int preferredPort)
+        {
+            if (TryOpen(preferredPort, _lanAccess)) return true;
+            if (_lanAccess)
+            {
+                // A wildcard prefix needs the URL ACL; fall back to loopback instead of
+                // taking the whole control plane down.
+                _lanAccess = false;
+                if (TryOpen(preferredPort, false)) return true;
+            }
+            return false;
+        }
+
+        private bool TryOpen(int preferredPort, bool lan)
+        {
+            Exception last = null;
+            for (int attempt = 0; attempt < 10; attempt++)
+            {
+                int port = preferredPort + attempt;
+                try
+                {
+                    var listener = new HttpListener();
+                    listener.Prefixes.Add(lan ? "http://+:" + port + "/" : "http://127.0.0.1:" + port + "/");
+                    listener.Start();
+                    _listener = listener;
+                    _port = port;
+                    return true;
+                }
+                catch (Exception ex)
+                {
+                    last = ex;
+                }
+            }
+            LastError = last == null ? "" : last.Message;
+            return false;
+        }
+
+        private bool ReloadIfRequested()
+        {
+            bool reload;
+            bool lan;
+            lock (_reloadGate)
+            {
+                reload = _reloadRequested;
+                lan = _reloadLan;
+                _reloadRequested = false;
+            }
+            if (!reload) return false;
+            _lanAccess = lan;
+            try { if (_listener != null) _listener.Close(); } catch { }
+            if (!OpenListener(_port))
+            {
+                _running = false;
+                return false;
+            }
+            return true;
         }
 
         private void Loop()
@@ -73,10 +140,23 @@ namespace NestOfNET.Engine
                 catch (HttpListenerException)
                 {
                     if (!_running) break;
+                    if (ReloadIfRequested()) continue;
+                    if (!_running) break;
                     continue;
                 }
-                catch (ObjectDisposedException) { break; }
-                catch { continue; }
+                catch (ObjectDisposedException)
+                {
+                    if (!_running) break;
+                    if (ReloadIfRequested()) continue;
+                    break;
+                }
+                catch
+                {
+                    if (!_running) break;
+                    if (ReloadIfRequested()) continue;
+                    Thread.Sleep(20);
+                    continue;
+                }
 
                 HttpListenerContext captured = context;
                 ThreadPool.QueueUserWorkItem(delegate { Handle(captured); });
@@ -174,6 +254,8 @@ namespace NestOfNET.Engine
                     }
                     JsonObject result = _supervisor.Command(request);
                     Write(context, 200, result);
+                    bool lan;
+                    if (_supervisor.ConsumeControlReload(out lan)) Reload(lan);
                     return;
                 }
 
@@ -218,4 +300,3 @@ namespace NestOfNET.Engine
         }
     }
 }
-
